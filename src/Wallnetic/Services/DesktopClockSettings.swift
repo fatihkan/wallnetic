@@ -44,6 +44,20 @@ final class DesktopClockSettings: ObservableObject {
         }
     }
 
+    /// How the time is drawn. Glass needs macOS 26 or later
+    /// (`DesktopClockView.supportsGlass`); elsewhere the clock stays plain.
+    enum Style: String, Codable, CaseIterable, Identifiable {
+        case plain, glass
+
+        var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .plain: return String(localized: "Plain")
+            case .glass: return String(localized: "Glass")
+            }
+        }
+    }
+
     /// The default position avoids the right edge, where Finder places desktop
     /// icons, and the left edge, where Stage Manager shows its strip.
     struct Preferences: Codable, Equatable {
@@ -51,6 +65,7 @@ final class DesktopClockSettings: ObservableObject {
         var showDate = true
         var position: Position = .topCenter
         var size: Size = .medium
+        var style: Style = .plain
     }
 
     @Published private(set) var preferences: Preferences
@@ -69,5 +84,19 @@ final class DesktopClockSettings: ObservableObject {
         guard next != preferences, let data = try? JSONEncoder().encode(next) else { return }
         defaults.set(data, forKey: Self.storageKey)
         preferences = next
+    }
+}
+
+extension DesktopClockSettings.Preferences {
+    /// Preferences stored before the clock had styles hold none and keep the
+    /// plain one with everything else they hold. A style this version does
+    /// not know is plain as well.
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        showClock = try values.decode(Bool.self, forKey: .showClock)
+        showDate = try values.decode(Bool.self, forKey: .showDate)
+        position = try values.decode(DesktopClockSettings.Position.self, forKey: .position)
+        size = try values.decode(DesktopClockSettings.Size.self, forKey: .size)
+        style = ((try? values.decodeIfPresent(DesktopClockSettings.Style.self, forKey: .style)) ?? nil) ?? .plain
     }
 }

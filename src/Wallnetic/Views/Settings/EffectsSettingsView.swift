@@ -68,6 +68,12 @@ struct EffectsSettingsView: View {
                     Picker("Size", selection: clockBinding(\.size)) {
                         ForEach(DesktopClockSettings.Size.allCases) { Text($0.title).tag($0) }
                     }
+                    // Glass digits (#382) need macOS 26.
+                    if DesktopClockView.supportsGlass {
+                        Picker("Style", selection: clockBinding(\.style)) {
+                            ForEach(DesktopClockSettings.Style.allCases) { Text($0.title).tag($0) }
+                        }
+                    }
                 }
                 Text("Drawn on the live wallpaper of every display, below desktop icons, in Wallnetic's language with your region's date and time format. The lock screen and Mission Control do not show it.")
                     .font(.caption)
