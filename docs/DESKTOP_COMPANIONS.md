@@ -118,7 +118,13 @@ is asleep or hidden:
   a slight bob, all of which end with the walk. The app starts a walk and
   arms one timer for its end; in between it does nothing. While a cat walks,
   its bitmap cache is off, because moving parts would be drawn into it again
-  for every frame.
+  for every frame. A walk's start, a turn and a stop each reach the screen
+  in one transaction, so the cat is never shown at a walk's end before it
+  has walked there.
+- **Where a walking cat is** follows from the time. The place it is drawn at
+  is used only where it lies on the part of the walk that the time has
+  covered: asked just after a walk began, a layer answers with the walk's
+  end.
 - **Timers** are one-shot and may fire up to a second late, so a cat can
   stand for a moment at the end of a walk before it turns.
 - The companion only reads the pause state. It never pauses, resumes or
@@ -245,14 +251,16 @@ timer and no input source. To add one:
 
 - the rules: the range inside the visible width, beside a side Dock and on a
   display with no room; the next walk's end; a walk's duration and where it is
-  at a time; where a walk stops for a pointer in its way;
+  at a time; when the drawn place counts; where a walk stops for a pointer in
+  its way;
 - the Walking Cat: drawn once for a size, scale and coat; a walk whose seven
   animations all end with it; turning round; stopping; its eyes on either
   side, also when it faces left; sitting asleep;
 - the walker: sitting for a moment after waking, walking, standing for a
   moment between walks, turning at the ends, sitting down by chance,
   stopping for a pointer that comes near and
-  for one that rests in its way, walking on after the pointer leaves, losing
+  for one that rests in its way, a pointer event just after a walk began,
+  walking on after the pointer leaves, losing
   interest, sleeping where it is with no timer, keeping its place while
   hidden, Reduce Motion, a changed range, a display with no room, and a
   redrawn cat;

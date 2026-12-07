@@ -136,6 +136,19 @@ enum CompanionWalkRules {
         return from + (to - from) * CGFloat(min(1, max(0, elapsed / duration)))
     }
 
+    /// Points by which the drawn place may run ahead of the time.
+    static let drawnSlack: CGFloat = 2
+
+    /// Where a walking cat is: where it is drawn, as long as that lies on
+    /// the part of the walk that the time has covered, from `from` to
+    /// `expected`. A layer asked just after its walk began answers with the
+    /// walk's end, and the cat is not there.
+    static func position(drawn: CGFloat?, from: CGFloat, expected: CGFloat) -> CGFloat {
+        guard let drawn else { return expected }
+        let covered = (min(from, expected) - drawnSlack)...(max(from, expected) + drawnSlack)
+        return covered.contains(drawn) ? drawn : expected
+    }
+
     /// How far a point is from the middle of a cat that stands at `x` on
     /// `ground`, with its middle `height` above the ground.
     static func distance(from point: CGPoint, toCatAt x: CGFloat, ground: CGFloat, height: CGFloat) -> CGFloat {

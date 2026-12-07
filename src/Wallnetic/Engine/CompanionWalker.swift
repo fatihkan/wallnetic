@@ -41,6 +41,8 @@ final class CompanionWalker {
     private let schedule: Schedule
     private let now: () -> TimeInterval
     private let random: (ClosedRange<Double>) -> Double
+    /// Where the cat is drawn on a walk, when it is on screen.
+    private let drawnX: () -> CGFloat?
 
     private(set) var activity = Activity.stopped
     private var range: ClosedRange<CGFloat> = 0...0
@@ -56,12 +58,15 @@ final class CompanionWalker {
     private(set) var isBored = false
     private var cancelTimer: (() -> Void)?
 
+    /// `drawnX` stands in for the screen in tests; left out, the cat's
+    /// layer is asked.
     init(cat: WalkingCatLayer, schedule: @escaping Schedule, now: @escaping () -> TimeInterval,
-         random: @escaping (ClosedRange<Double>) -> Double) {
+         random: @escaping (ClosedRange<Double>) -> Double, drawnX: (() -> CGFloat?)? = nil) {
         self.cat = cat
         self.schedule = schedule
         self.now = now
         self.random = random
+        self.drawnX = drawnX ?? { [weak cat] in cat?.presentedX }
     }
 
     var hasPendingTimer: Bool { cancelTimer != nil }
@@ -69,8 +74,9 @@ final class CompanionWalker {
     /// Where the cat is now, also in the middle of a walk.
     var currentX: CGFloat {
         guard let walk else { return x ?? range.lowerBound }
-        if let presented = cat.presentedX { return presented }
-        return Rules.position(from: walk.from, to: walk.to, duration: walk.duration, elapsed: now() - walk.start)
+        let expected = Rules.position(from: walk.from, to: walk.to, duration: walk.duration,
+                                      elapsed: now() - walk.start)
+        return Rules.position(drawn: drawnX(), from: walk.from, expected: expected)
     }
 
     // MARK: - What it is told

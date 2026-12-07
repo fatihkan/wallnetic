@@ -57,6 +57,24 @@ final class WalkingCatTests: XCTestCase {
         XCTAssertEqual(Rules.position(from: 100, to: 500, duration: 0, elapsed: 0), 500)
     }
 
+    func testTheDrawnPlaceCountsOnlyOnThePartOfTheWalkAlreadyCovered() {
+        // Walking right from 100; the time puts the cat at 180.
+        XCTAssertEqual(CompanionWalkRules.position(drawn: nil, from: 100, expected: 180), 180)
+        XCTAssertEqual(CompanionWalkRules.position(drawn: 172, from: 100, expected: 180), 172)
+        XCTAssertEqual(CompanionWalkRules.position(drawn: 100, from: 100, expected: 180), 100)
+        XCTAssertEqual(CompanionWalkRules.position(drawn: 181.5, from: 100, expected: 180), 181.5,
+                       "A rounding ahead of the time is let through")
+        XCTAssertEqual(CompanionWalkRules.position(drawn: 500, from: 100, expected: 180), 180,
+                       "The walk's end, where the cat is not yet")
+        XCTAssertEqual(CompanionWalkRules.position(drawn: 500, from: 100, expected: 100), 100,
+                       "Also at the very start")
+        // Walking left from 900; the time puts the cat at 820.
+        XCTAssertEqual(CompanionWalkRules.position(drawn: 830, from: 900, expected: 820), 830)
+        XCTAssertEqual(CompanionWalkRules.position(drawn: 300, from: 900, expected: 820), 820)
+        // At the end of the walk the two agree.
+        XCTAssertEqual(CompanionWalkRules.position(drawn: 500, from: 100, expected: 500), 500)
+    }
+
     func testAWalkStopsForAPointerInItsWay() throws {
         typealias Rules = CompanionWalkRules
         func stop(_ pointer: CGPoint, from: CGFloat, to: CGFloat) -> CGFloat? {
@@ -391,6 +409,39 @@ final class WalkingCatTests: XCTestCase {
         XCTAssertEqual(beside.walker.activity, .watching)
         XCTAssertEqual(beside.cat.pose, .standing)
         XCTAssertFalse(beside.cat.isWalking)
+    }
+
+    func testAPointerEventJustAfterAWalkBeginsDoesNotMoveTheCat() {
+        let screen = DrawnPlace()
+        let stage = makeWalker(drawn: screen)
+        // The pointer rests in the cat's way, so the walk ends near it.
+        stage.walker.wake(range: range, pointer: CGPoint(x: 1000, y: 46.5), reducesMotion: false)
+        stage.timers.fire()
+        let stop = 1000 - 0.9 * length * 0.85
+        XCTAssertEqual(stage.cat.stride?.to ?? 0, stop, accuracy: 0.001)
+
+        // Asked before the walk's first frame, the layer answers with its
+        // model value, and that is the walk's end.
+        screen.x = stage.cat.position.x
+        XCTAssertEqual(screen.x ?? 0, stop, accuracy: 0.001)
+        stage.walker.pointerMoved(to: CGPoint(x: 1004, y: 50))
+        XCTAssertEqual(stage.walker.activity, .walking, "It goes on walking")
+        XCTAssertTrue(stage.cat.isWalking)
+        XCTAssertEqual(stage.cat.stride?.from, 87, "From where it was")
+        XCTAssertEqual(stage.walker.currentX, 87, accuracy: 0.001)
+
+        // On the part of the walk the time has covered, the drawn place counts.
+        stage.time.now += 2
+        screen.x = 87 + pace * 2 - 3
+        XCTAssertEqual(stage.walker.currentX, 87 + pace * 2 - 3, accuracy: 0.001)
+        // Off screen there is no drawn place, and the time says where it is.
+        screen.x = nil
+        XCTAssertEqual(stage.walker.currentX, 87 + pace * 2, accuracy: 0.001)
+
+        // A cat that is stopped stays where the screen showed it.
+        screen.x = 87 + pace * 2 - 3
+        stage.walker.stop()
+        XCTAssertEqual(stage.cat.position.x, 87 + pace * 2 - 3, accuracy: 0.001)
     }
 
     func testAPausedCatSitsStillAsleepWithNoTimer() {
@@ -754,12 +805,14 @@ final class WalkingCatTests: XCTestCase {
     }
 
     /// A cat of `length` with a walker whose timers, time and randomness
-    /// the test holds. The cat starts at the low end of its range.
-    private func makeWalker() -> Stage {
+    /// the test holds. The cat starts at the low end of its range. With
+    /// `drawn`, the test also says where the screen shows a walking cat.
+    private func makeWalker(drawn: DrawnPlace? = nil) -> Stage {
         let cat = WalkingCatLayer()
         cat.build(width: length, scale: 1, palette: .charcoal)
         let timers = CompanionTimers(), time = WalkTime(), dice = Dice()
-        let walker = CompanionWalker(cat: cat, schedule: timers.schedule, now: { time.now }, random: dice.roll)
+        let walker = CompanionWalker(cat: cat, schedule: timers.schedule, now: { time.now }, random: dice.roll,
+                                     drawnX: drawn.map { place in { place.x } })
         return Stage(cat: cat, walker: walker, timers: timers, time: time, dice: dice)
     }
 
@@ -829,6 +882,11 @@ private final class WalkTime {
 }
 
 /// Randomness a test sets: times are the shortest of their range.
+/// Where the screen shows a walking cat, as a test says it.
+private final class DrawnPlace {
+    var x: CGFloat?
+}
+
 private final class Dice {
     /// What a draw between 0 and 1 gives; under 0.35 the cat sits down.
     var chance = 1.0
