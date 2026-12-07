@@ -257,7 +257,14 @@ final class WalkingCatTests: XCTestCase {
             facings.append(stage.cat.facing)
             stage.time.now += stride?.duration ?? 0
             stage.timers.fire()
-            XCTAssertEqual(stage.walker.activity, .walking, "It walks on without sitting")
+            XCTAssertEqual(stage.walker.activity, .pausing, "It stands for a moment where the walk ended")
+            XCTAssertFalse(stage.cat.isWalking)
+            XCTAssertEqual(stage.cat.pose, .standing)
+            XCTAssertEqual(stage.cat.position.x, stride?.to)
+            XCTAssertEqual(stage.cat.facing, facings.last, "It turns when it walks on, not before")
+            XCTAssertEqual(stage.timers.pendingIntervals, [0.6], "One timer, for walking on")
+            stage.timers.fire()
+            XCTAssertEqual(stage.walker.activity, .walking, "Then it walks on without sitting")
         }
         XCTAssertEqual(ends, [1833, 87, 1833, 87, 1833, 87])
         XCTAssertEqual(facings, [1, -1, 1, -1, 1, -1])
@@ -266,6 +273,7 @@ final class WalkingCatTests: XCTestCase {
         // Picks in the middle are walked to as they are.
         stage.dice.pick = 0.5
         stage.time.now += stage.cat.stride?.duration ?? 0
+        stage.timers.fire()
         stage.timers.fire()
         XCTAssertEqual(stage.cat.stride?.to, 960)
     }
@@ -287,11 +295,16 @@ final class WalkingCatTests: XCTestCase {
         XCTAssertEqual(stage.walker.activity, .walking)
         XCTAssertEqual(stage.cat.stride?.to, 87)
 
-        // Above the chance it walks on.
+        // Above the chance it stands for a moment and walks on.
         stage.dice.chance = 0.35
         stage.time.now += stage.cat.stride?.duration ?? 0
         stage.timers.fire()
+        XCTAssertEqual(stage.walker.activity, .pausing)
+        XCTAssertEqual(stage.cat.pose, .standing)
+        XCTAssertEqual(stage.timers.pendingIntervals, [0.6])
+        stage.timers.fire()
         XCTAssertEqual(stage.walker.activity, .walking)
+        XCTAssertEqual(stage.cat.stride?.to, 1833)
     }
 
     func testItStopsToLookAtAPointerThatComesNear() {

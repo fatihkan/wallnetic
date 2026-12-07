@@ -99,7 +99,8 @@ enum CompanionWalkRules {
     /// Seconds the cat looks at a pointer that stays near, before it loses
     /// interest.
     static let watchTime: ClosedRange<TimeInterval> = 5...10
-    /// Seconds between waking, or the pointer leaving, and walking on.
+    /// Seconds the cat waits before it walks on: after waking, at the end
+    /// of a walk it does not sit down after, and after the pointer has left.
     static let pauseTime: ClosedRange<TimeInterval> = 0.6...1.6
 
     /// Where the middle of the cat can be along the bottom of its window:

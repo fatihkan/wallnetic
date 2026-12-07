@@ -56,8 +56,9 @@ the others are kept.
 ## The Walking Cat
 
 - **It walks** along the bottom of the display at a stroll, to a place chosen
-  at random, and turns round for the next walk. It turns at the ends of the
-  display's visible width and never leaves its display.
+  at random. Where the walk ends it stands for a moment, then sets off for
+  the next place and turns round when that lies behind it. It turns at the
+  ends of the display's visible width and never leaves its display.
 - **It sits down** after about one walk in three, for 4 to 9 seconds, and
   walks on.
 - **It stops to look** when the pointer comes near, and stands facing it. A
@@ -248,8 +249,9 @@ timer and no input source. To add one:
 - the Walking Cat: drawn once for a size, scale and coat; a walk whose seven
   animations all end with it; turning round; stopping; its eyes on either
   side, also when it faces left; sitting asleep;
-- the walker: sitting for a moment after waking, walking, turning at the
-  ends, sitting down by chance, stopping for a pointer that comes near and
+- the walker: sitting for a moment after waking, walking, standing for a
+  moment between walks, turning at the ends, sitting down by chance,
+  stopping for a pointer that comes near and
   for one that rests in its way, walking on after the pointer leaves, losing
   interest, sleeping where it is with no timer, keeping its place while
   hidden, Reduce Motion, a changed range, a display with no room, and a
