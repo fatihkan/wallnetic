@@ -233,6 +233,8 @@ final class WalkingCatLayer: CALayer {
     /// Stands up or sits down, at once. Sitting down ends a walk.
     func setPose(_ next: Pose) {
         guard next != pose else { return }
+        CATransaction.begin()
+        defer { CATransaction.commit() }
         if next == .sitting { halt(at: position.x) }
         pose = next
         CATransaction.begin()
@@ -247,6 +249,9 @@ final class WalkingCatLayer: CALayer {
         guard next != facing else { return }
         let previous = facing
         facing = next
+        // The new facing and the turn towards it reach the screen together.
+        CATransaction.begin()
+        defer { CATransaction.commit() }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         flip.transform = CATransform3DMakeScale(next, 1, 1)
@@ -265,6 +270,11 @@ final class WalkingCatLayer: CALayer {
     /// `duration` seconds, standing and facing where it goes. Every
     /// animation ends with the walk; the cat then stands at `to`.
     func walk(from: CGFloat, to: CGFloat, duration: TimeInterval) {
+        // One transaction for the whole start. The layer's own place is the
+        // walk's end from here on; sent ahead of the animations, it would
+        // show the cat there for a frame.
+        CATransaction.begin()
+        defer { CATransaction.commit() }
         endWalkAnimations()
         setPose(.standing)
         setFacing(to < from ? -1 : 1, animated: true)
@@ -311,6 +321,8 @@ final class WalkingCatLayer: CALayer {
 
     /// Stops a walk with the cat at `x`, standing still.
     func halt(at x: CGFloat) {
+        CATransaction.begin()
+        defer { CATransaction.commit() }
         endWalkAnimations()
         stride = nil
         CATransaction.begin()
@@ -327,6 +339,9 @@ final class WalkingCatLayer: CALayer {
     }
 
     /// Where the cat is drawn on its walk right now, when it is on screen.
+    /// Asked before the walk's first frame, the layer answers with its own
+    /// place, the walk's end: `CompanionWalkRules.position(drawn:from:expected:)`
+    /// tells the two apart.
     var presentedX: CGFloat? {
         guard animation(forKey: "walk") != nil else { return nil }
         return presentation()?.position.x
