@@ -81,6 +81,12 @@ Planned as 1.6.0.
 - Settings opens as one window. Each request (the toolbar button, the menu
   bar, the Settings… command) used to open another Settings window.
 - Discover's source descriptions are no longer cut off after one line.
+- A downloaded ZIP is read for what it holds (#369). A ZIP with a video
+  imports that video; a `.mlw` archive imports as before. A Wallpaper Engine
+  scene, web or application package now says that it is not a video, and a
+  ZIP without a video says so, instead of "No .mlw file found in ZIP
+  archive". A failed Discover download shows the same message as one from
+  the in-app browser; it used to fail silently.
 
 ## [1.5.0] — 2026-11-02
 

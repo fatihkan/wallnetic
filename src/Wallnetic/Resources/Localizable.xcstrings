@@ -5321,6 +5321,34 @@
         }
       }
     },
+    "Could not import %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ konnte nicht importiert werden"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Impossible d’importer %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@を読み込めませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "无法导入 %@"
+          }
+        }
+      }
+    },
     "Could not load any of the selected photos.": {
       "localizations": {
         "de": {
@@ -11301,34 +11329,6 @@
           "stringUnit": {
             "state": "needs_review",
             "value": "夜间"
-          }
-        }
-      }
-    },
-    "No .mlw file found in ZIP archive": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Keine .mlw-Datei im ZIP-Archiv gefunden"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Aucun fichier .mlw dans l’archive ZIP"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "ZIPアーカイブに.mlwファイルが見つかりません"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "ZIP 归档中未找到 .mlw 文件"
           }
         }
       }
@@ -19724,6 +19724,34 @@
         }
       }
     },
+    "The video in this ZIP archive could not be read.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Das Video in diesem ZIP-Archiv konnte nicht gelesen werden."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "La vidéo de cette archive ZIP n’a pas pu être lue."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "このZIPアーカイブ内のビデオを読み取れませんでした。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "无法读取此 ZIP 归档中的视频。"
+          }
+        }
+      }
+    },
     "The video is missing or inaccessible. Restore the file and retry, or choose another wallpaper.": {
       "localizations": {
         "de": {
@@ -19948,6 +19976,34 @@
         }
       }
     },
+    "This ZIP archive has no video that Wallnetic can play.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dieses ZIP-Archiv enthält kein Video, das Wallnetic wiedergeben kann."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Cette archive ZIP ne contient aucune vidéo que Wallnetic peut lire."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "このZIPアーカイブには、Wallneticで再生できるビデオがありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "此 ZIP 归档中没有 Wallnetic 可以播放的视频。"
+          }
+        }
+      }
+    },
     "This applies when more than one display is connected.": {
       "localizations": {
         "de": {
@@ -20056,6 +20112,34 @@
           "stringUnit": {
             "state": "needs_review",
             "value": "此副本并不比原始视频小。请先比较两者，再决定保留哪一个。"
+          }
+        }
+      }
+    },
+    "This download is a Wallpaper Engine item that is not a video, such as a scene or a web wallpaper. Wallnetic plays video wallpapers.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dieser Download ist ein Inhalt für Wallpaper Engine und kein Video, zum Beispiel eine Szene oder ein Web-Hintergrundbild. Wallnetic gibt Videos als Hintergrundbild wieder."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ce téléchargement est un élément Wallpaper Engine qui n’est pas une vidéo, par exemple une scène ou un fond d’écran web. Wallnetic lit des fonds d’écran vidéo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "このダウンロードは、シーンやWeb壁紙など、ビデオではないWallpaper Engineの項目です。Wallneticはビデオの壁紙を再生します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "此下载内容是 Wallpaper Engine 项目，但不是视频，例如场景或网页壁纸。Wallnetic 播放的是视频壁纸。"
           }
         }
       }
