@@ -161,7 +161,7 @@ class DownloadManager: NSObject, ObservableObject {
                 switch result {
                 case .success(let localURL):
                     do {
-                        let importURL = try Self.processDownload(at: localURL, name: name)
+                        let importURL = try DownloadedFile.importableVideo(at: localURL)
                         _ = try await WallpaperManager.shared.importVideo(from: importURL, displayName: name)
                         try? FileManager.default.removeItem(at: importURL)
                         if importURL != localURL {
@@ -170,6 +170,10 @@ class DownloadManager: NSObject, ObservableObject {
                         Log.download.info("Imported: \(name, privacy: .public)")
                     } catch {
                         Log.download.error("Import failed: \(error.localizedDescription, privacy: .public)")
+                        // Shown like a failed browser download (#369).
+                        await MainActor.run {
+                            ErrorReporter.shared.report(error, context: String(localized: "Could not import \(name)"))
+                        }
                     }
                 case .failure(let error):
                     Log.download.error("Download failed: \(error.localizedDescription, privacy: .public)")
@@ -178,50 +182,6 @@ class DownloadManager: NSObject, ObservableObject {
         }
     }
 
-    /// Process a downloaded file — decrypt MLW/ZIP if needed, return path to importable MP4
-    private static func processDownload(at localURL: URL, name: String) throws -> URL {
-        let ext = localURL.pathExtension.lowercased()
-
-        // ZIP file (likely from mylivewallpapers.com) — extract .mlw and decrypt
-        if ext == "zip" || isZIPFile(at: localURL) {
-            Log.download.info("Processing ZIP for MLW content: \(name, privacy: .public)")
-            let mp4URL = FileManager.default.temporaryDirectory
-                .appendingPathComponent(UUID().uuidString)
-                .appendingPathExtension("mp4")
-            try MLWDecryptor.decryptFromZIP(fileAt: localURL, to: mp4URL)
-            return mp4URL
-        }
-
-        // Direct .mlw file
-        if ext == "mlw" || isMLWFile(at: localURL) {
-            Log.download.info("Processing MLW file: \(name, privacy: .public)")
-            let mp4URL = FileManager.default.temporaryDirectory
-                .appendingPathComponent(UUID().uuidString)
-                .appendingPathExtension("mp4")
-            try MLWDecryptor.decrypt(fileAt: localURL, to: mp4URL)
-            return mp4URL
-        }
-
-        // Standard video file — pass through
-        return localURL
-    }
-
-    /// Check if file starts with ZIP magic bytes (PK\x03\x04)
-    private static func isZIPFile(at url: URL) -> Bool {
-        guard let handle = try? FileHandle(forReadingFrom: url) else { return false }
-        defer { try? handle.close() }
-        let header = handle.readData(ofLength: 4)
-        return header.count >= 4 && header[0] == 0x50 && header[1] == 0x4b
-            && header[2] == 0x03 && header[3] == 0x04
-    }
-
-    /// Check if file starts with MLW magic bytes
-    private static func isMLWFile(at url: URL) -> Bool {
-        guard let handle = try? FileHandle(forReadingFrom: url) else { return false }
-        defer { try? handle.close() }
-        let header = handle.readData(ofLength: 9)
-        return header == Data("MLW.VIDEO".utf8) || header == Data("MLW.DEPTH".utf8)
-    }
 }
 
 // MARK: - URLSessionDownloadDelegate
