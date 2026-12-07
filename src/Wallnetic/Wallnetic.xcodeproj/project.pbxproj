@@ -92,6 +92,7 @@
 		5F477321E8C58E730D3C2A9B /* DesktopClockTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F59789E2346DB63361FBCF4 /* DesktopClockTests.swift */; };
 		7703F06A17EA8CAC009FAF61 /* DesktopCompanionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7EB8897AB6FDE0CEA66E4E0 /* DesktopCompanionTests.swift */; };
 		426FA5C4FEBA0B8A2383F691 /* WalkingCatTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F050FAAFA321EFC1B1C16A4 /* WalkingCatTests.swift */; };
+		E80D1E6461536877490492F5 /* CatModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 018606EC42E03362688326C8 /* CatModelTests.swift */; };
 		61773D343F4EBEEB12FF8AFB /* BatteryPromptService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0187521E8CC2C0BB29CE90D /* BatteryPromptService.swift */; };
 		61B1EC0DBC85801311FA1F2F /* MenuBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B106464A071BF6E736C3272 /* MenuBarView.swift */; };
 		61B8431DE4EA724F4E55C7B2 /* OllamaVisionTagger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FD3DFBD42A5D9B294784C5F /* OllamaVisionTagger.swift */; };
@@ -121,6 +122,9 @@
 		78FA0267B492566F244D80E6 /* DesktopClockCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27A9808E1506ACDEF2607AE4 /* DesktopClockCoordinator.swift */; };
 		BC5064805D94B3A9BCD67ABB /* DesktopCompanionCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5889BB840FDE9DB176A67A3 /* DesktopCompanionCoordinator.swift */; };
 		56BD3175D8B7A77417B8141A /* CompanionWalker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8663BB4768B96A98E0CF1790 /* CompanionWalker.swift */; };
+		09268DF4FA899E1379E3C5DC /* CatModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2BDDB96D482F77719350314 /* CatModel.swift */; };
+		B14D0B4D3F6341CEC7877171 /* CatRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DDC9AD7A4857F2275642448 /* CatRenderer.swift */; };
+		01473248A678FAC0527C5985 /* CatShader.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE5E66FD10086D3B4FDE96A7 /* CatShader.swift */; };
 		7B8DE2A0443E6DC55D750FCB /* WallpaperManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 532FE0E3069C64B6236A343C /* WallpaperManager.swift */; };
 		7CB0D6C70AC6586289801B6C /* DisplaySettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 658D24C439FCC30FFDEBC73C /* DisplaySettingsView.swift */; };
 		7CD2350BE3D4A9216B849C69 /* MediumWidgetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7053DA494AD1DB578C10447 /* MediumWidgetView.swift */; };
@@ -326,6 +330,9 @@
 		27A9808E1506ACDEF2607AE4 /* DesktopClockCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopClockCoordinator.swift; sourceTree = "<group>"; };
 		B5889BB840FDE9DB176A67A3 /* DesktopCompanionCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopCompanionCoordinator.swift; sourceTree = "<group>"; };
 		8663BB4768B96A98E0CF1790 /* CompanionWalker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionWalker.swift; sourceTree = "<group>"; };
+		A2BDDB96D482F77719350314 /* CatModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatModel.swift; sourceTree = "<group>"; };
+		1DDC9AD7A4857F2275642448 /* CatRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatRenderer.swift; sourceTree = "<group>"; };
+		DE5E66FD10086D3B4FDE96A7 /* CatShader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatShader.swift; sourceTree = "<group>"; };
 		2833332B3174CD94D7D62CBB /* DeepLinkHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepLinkHandler.swift; sourceTree = "<group>"; };
 		2954A99CA636BFDEBED1E6A6 /* DesktopClockFormat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopClockFormat.swift; sourceTree = "<group>"; };
 		2958EEAF2DA16543DBA9453F /* SpaceSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpaceSettingsView.swift; sourceTree = "<group>"; };
@@ -436,6 +443,7 @@
 		7F59789E2346DB63361FBCF4 /* DesktopClockTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopClockTests.swift; sourceTree = "<group>"; };
 		A7EB8897AB6FDE0CEA66E4E0 /* DesktopCompanionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopCompanionTests.swift; sourceTree = "<group>"; };
 		9F050FAAFA321EFC1B1C16A4 /* WalkingCatTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalkingCatTests.swift; sourceTree = "<group>"; };
+		018606EC42E03362688326C8 /* CatModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatModelTests.swift; sourceTree = "<group>"; };
 		7F8110B5A4B07BA315971DFB /* WidgetClockFormat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetClockFormat.swift; sourceTree = "<group>"; };
 		7FDCF06E9A249E9D22603B65 /* OptimizedCopyStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OptimizedCopyStore.swift; sourceTree = "<group>"; };
 		800451287F439529FF570B44 /* SlideshowGenerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SlideshowGenerator.swift; sourceTree = "<group>"; };
@@ -587,6 +595,9 @@
 				27A9808E1506ACDEF2607AE4 /* DesktopClockCoordinator.swift */,
 				B5889BB840FDE9DB176A67A3 /* DesktopCompanionCoordinator.swift */,
 				8663BB4768B96A98E0CF1790 /* CompanionWalker.swift */,
+				A2BDDB96D482F77719350314 /* CatModel.swift */,
+				1DDC9AD7A4857F2275642448 /* CatRenderer.swift */,
+				DE5E66FD10086D3B4FDE96A7 /* CatShader.swift */,
 				2954A99CA636BFDEBED1E6A6 /* DesktopClockFormat.swift */,
 				FE72CB11845EEB82A60CF8FD /* DesktopClockPolicy.swift */,
 				C4ADDFA994D87C0170CA3DEB /* DesktopCompanionPolicy.swift */,
@@ -942,6 +953,7 @@
 				7F59789E2346DB63361FBCF4 /* DesktopClockTests.swift */,
 				A7EB8897AB6FDE0CEA66E4E0 /* DesktopCompanionTests.swift */,
 				9F050FAAFA321EFC1B1C16A4 /* WalkingCatTests.swift */,
+				018606EC42E03362688326C8 /* CatModelTests.swift */,
 				7BB04CF2E27DC75B29EE8A67 /* ErrorReporterTests.swift */,
 				DA18283F2FD8E99F3FFDC805 /* FuzzySearchTests.swift */,
 				C8C5850D48A81E1207129722 /* HomeGalleryReviewTests.swift */,
@@ -1195,6 +1207,7 @@
 				5F477321E8C58E730D3C2A9B /* DesktopClockTests.swift in Sources */,
 				7703F06A17EA8CAC009FAF61 /* DesktopCompanionTests.swift in Sources */,
 				426FA5C4FEBA0B8A2383F691 /* WalkingCatTests.swift in Sources */,
+				E80D1E6461536877490492F5 /* CatModelTests.swift in Sources */,
 				1AEF59FC27860B386A6D7049 /* ErrorReporterTests.swift in Sources */,
 				82F024AE9E99C4A77098AD9B /* FuzzySearchTests.swift in Sources */,
 				F5B7D5F414E3C3EA1DEAA3AD /* HomeGalleryReviewTests.swift in Sources */,
@@ -1277,6 +1290,9 @@
 				78FA0267B492566F244D80E6 /* DesktopClockCoordinator.swift in Sources */,
 				BC5064805D94B3A9BCD67ABB /* DesktopCompanionCoordinator.swift in Sources */,
 				56BD3175D8B7A77417B8141A /* CompanionWalker.swift in Sources */,
+				09268DF4FA899E1379E3C5DC /* CatModel.swift in Sources */,
+				B14D0B4D3F6341CEC7877171 /* CatRenderer.swift in Sources */,
+				01473248A678FAC0527C5985 /* CatShader.swift in Sources */,
 				10DD2986A7E5B39A5CAB931A /* DesktopClockFormat.swift in Sources */,
 				EE0320926304A6082C213F07 /* DesktopClockPolicy.swift in Sources */,
 				7273AB04117F188D8EDB2629 /* DesktopCompanionPolicy.swift in Sources */,

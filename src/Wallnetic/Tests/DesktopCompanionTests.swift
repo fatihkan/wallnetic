@@ -203,7 +203,7 @@ final class DesktopCompanionTests: XCTestCase {
         }
         XCTAssertEqual(first.content, .init(width: 136, base: CGPoint(x: 960, y: 80), scale: 1, coat: .cream),
                        "Applied at once, on top of the Dock")
-        XCTAssertEqual(first.cat.palette, .cream)
+        XCTAssertEqual(first.cat.coat, .cream)
         XCTAssertEqual(second.content?.base, CGPoint(x: 1280, y: 0), "No Dock here: on the display's edge")
     }
 
@@ -221,7 +221,7 @@ final class DesktopCompanionTests: XCTestCase {
 
         // On the second display, to the right of its cat and level with its
         // eyes: the first display's cat looks right too, across the displays.
-        let eyeHeight = 40 * second.width / PeekingCatLayer.designWidth
+        let eyeHeight = PeekingCatLayer.eyeHeight * second.width
         companion.pointer.move(to: CGPoint(x: 1920 + 2500, y: eyeHeight))
         for offset in first.pupilOffsets + second.pupilOffsets {
             XCTAssertGreaterThan(offset.width, 3)
@@ -305,7 +305,7 @@ final class DesktopCompanionTests: XCTestCase {
         companion.pointer.location = CGPoint(x: 100, y: 900)
         companion.coordinator.update(playing([1]))
         let view = try XCTUnwrap(companion.coordinator.view(for: 1))
-        let head = CGPoint(x: 1708, y: 40 * 194 / PeekingCatLayer.designWidth)
+        let head = CGPoint(x: 1708, y: PeekingCatLayer.eyeHeight * 194)
         func move(_ distance: CGFloat) {
             companion.pointer.move(to: CGPoint(x: head.x, y: head.y + distance))
         }
@@ -432,41 +432,62 @@ final class DesktopCompanionTests: XCTestCase {
     // MARK: - Drawing
 
     func testTheCatIsDrawnOnceForASizeAScaleAndACoat() throws {
-        let cat = PeekingCatLayer()
-        cat.build(width: 200, scale: 2, palette: .ginger)
-        let figure = try XCTUnwrap(cat.sublayers?.first)
-        let fur = try XCTUnwrap(figure.sublayers?.first)
-        let shapes = try XCTUnwrap(fur.sublayers)
-        XCTAssertGreaterThan(shapes.count, 6)
-        XCTAssertTrue(fur.shouldRasterize, "The shapes that never change are one bitmap")
-        XCTAssertEqual(fur.rasterizationScale, 2)
+        let frames = CatFrameSpy()
+        let cat = PeekingCatLayer(frames: frames)
+        cat.build(width: 200, scale: 2, coat: .ginger)
+        // Two pictures: the head with the body, and the paws that stay on
+        // the edge while the head ducks behind them.
+        let unit = 200 / PeekingCatLayer.unitsPerWidth * 2
+        XCTAssertEqual(frames.drawn, [CatFrame(pose: .peek, part: .figure, coat: .ginger, pixelsPerUnit: unit),
+                                      CatFrame(pose: .peek, part: .paws, coat: .ginger, pixelsPerUnit: unit)])
+        let figure = try XCTUnwrap(cat.sublayers?.first as? CatFigureLayer)
+        XCTAssertEqual(figure.shownPose, .peek)
+        XCTAssertEqual(figure.contentsScale, 1, "The pictures carry the display's scale, not the layer")
 
-        cat.build(width: 200, scale: 2, palette: .ginger)
-        XCTAssertTrue(fur.sublayers?.first === shapes.first, "The same request draws nothing again")
-        cat.build(width: 300, scale: 2, palette: .ginger)
-        XCTAssertFalse(fur.sublayers?.first === shapes.first)
+        cat.build(width: 200, scale: 2, coat: .ginger)
+        cat.look(at: nil)
+        cat.setDucked(true, animated: false)
+        XCTAssertEqual(frames.drawn.count, 2, "The same request draws nothing again, and neither does a move")
+        cat.build(width: 300, scale: 2, coat: .ginger)
+        XCTAssertEqual(frames.drawn.count, 4)
         XCTAssertEqual(cat.width, 300)
+        cat.build(width: 300, scale: 1, coat: .ginger)
+        XCTAssertEqual(frames.drawn.count, 6, "Another display scale has other pixels")
+        cat.build(width: 300, scale: 1, coat: .cream)
+        XCTAssertEqual(frames.drawn.count, 8)
+        XCTAssertEqual(frames.drawn.last?.coat, .cream)
 
-        // A plain coat has no marks on the forehead: one shape fewer.
-        let striped = fur.sublayers?.count ?? 0
-        cat.build(width: 300, scale: 2, palette: .cream)
-        XCTAssertEqual(fur.sublayers?.count, striped - 1)
-        let palettes: [PeekingCatLayer.Palette] = [.charcoal, .ginger, .gray, .cream]
-        for (index, palette) in palettes.enumerated() {
-            XCTAssertFalse(palettes[(index + 1)...].contains(palette), "Every coat is its own")
-        }
+        // Cleared, the cat has no picture and asks again when it is shown.
+        cat.clear()
+        XCTAssertEqual(cat.width, 0)
+        XCTAssertNil(figure.shownPose)
+        cat.build(width: 300, scale: 1, coat: .cream)
+        XCTAssertEqual(figure.shownPose, .peek)
+        XCTAssertEqual(frames.drawn.count, 8, "The pictures were kept by the one who draws them")
     }
 
-    func testTheEyesLookAtAPointAndAheadWithoutOne() {
-        let cat = PeekingCatLayer()
-        cat.build(width: 200, scale: 1, palette: .charcoal)
+    func testTheEyesLookAtAPointAndAheadWithoutOne() throws {
+        let frames = CatFrameSpy()
+        let cat = PeekingCatLayer(frames: frames)
+        cat.build(width: 200, scale: 1, coat: .charcoal)
         XCTAssertEqual(cat.pupilOffsets, [.zero, .zero])
+        XCTAssertEqual(cat.reach.width, 6.45, accuracy: 0.01, "At 200 points wide")
+        XCTAssertEqual(cat.reach.height, 5.82, accuracy: 0.01)
+        let figure = try XCTUnwrap(cat.sublayers?.first as? CatFigureLayer)
+        XCTAssertNil(figure.shownEyes, "Looking ahead, the picture's own eyes show")
 
         cat.look(at: CGPoint(x: 5000, y: 40))
         for offset in cat.pupilOffsets {
-            XCTAssertEqual(offset.width, 9.5, accuracy: 0.01, "The whole reach, at 200 points wide")
+            XCTAssertEqual(offset.width, cat.reach.width, accuracy: 0.01, "The whole reach")
             XCTAssertEqual(offset.height, 0, accuracy: 0.05)
         }
+        // The eyes are a picture of their own over the head's.
+        XCTAssertEqual(figure.shownEyes?.eyes?.left, SIMD2(12, 0))
+        XCTAssertEqual(figure.shownEyes?.eyes?.right, SIMD2(12, 0))
+        XCTAssertEqual(frames.drawn.last?.part, .figure)
+        let drawn = frames.drawn.count
+        cat.look(at: CGPoint(x: 5010, y: 41))
+        XCTAssertEqual(frames.drawn.count, drawn, "A pointer that moved a little far away draws nothing")
         // Between the eyes and just above them: they turn toward each other.
         cat.look(at: CGPoint(x: 0, y: 60))
         XCTAssertGreaterThan(cat.pupilOffsets[0].width, 0)
@@ -476,14 +497,14 @@ final class DesktopCompanionTests: XCTestCase {
         XCTAssertEqual(cat.pupilOffsets, [.zero, .zero])
 
         // Twice as wide, twice the reach.
-        cat.build(width: 400, scale: 1, palette: .charcoal)
+        cat.build(width: 400, scale: 1, coat: .charcoal)
         cat.look(at: CGPoint(x: -9000, y: 80))
-        XCTAssertEqual(cat.pupilOffsets[0].width, -19, accuracy: 0.01)
+        XCTAssertEqual(cat.pupilOffsets[0].width, -12.91, accuracy: 0.01)
     }
 
-    func testASleepingCatHasClosedEyesAndDoesNotBlink() {
-        let cat = PeekingCatLayer()
-        cat.build(width: 200, scale: 1, palette: .gray)
+    func testASleepingCatHasClosedEyesAndDoesNotBlink() throws {
+        let cat = PeekingCatLayer(frames: CatFrameSpy())
+        cat.build(width: 200, scale: 1, coat: .gray)
         XCTAssertTrue(cat.eyesAreOpen)
         cat.blink()
         XCTAssertTrue(cat.isAnimating)
@@ -497,15 +518,18 @@ final class DesktopCompanionTests: XCTestCase {
         XCTAssertFalse(cat.isAnimating)
 
         // A new size keeps it asleep.
-        cat.build(width: 260, scale: 2, palette: .gray)
+        cat.build(width: 260, scale: 2, coat: .gray)
         XCTAssertFalse(cat.eyesAreOpen)
+        let figure = try XCTUnwrap(cat.sublayers?.first as? CatFigureLayer)
+        XCTAssertEqual(figure.shownEyes?.eyes?.lid, 10, "The picture of closed eyes lies over the open ones")
         cat.setAsleep(false)
         XCTAssertTrue(cat.eyesAreOpen)
+        XCTAssertNil(figure.shownEyes)
     }
 
     func testDuckingLowersTheHeadAndLeavesThePawsOnTheEdge() throws {
-        let cat = PeekingCatLayer()
-        cat.build(width: 200, scale: 1, palette: .charcoal)
+        let cat = PeekingCatLayer(frames: CatFrameSpy())
+        cat.build(width: 200, scale: 1, coat: .charcoal)
         let figure = try XCTUnwrap(cat.sublayers?.first)
         let paws = try XCTUnwrap(cat.sublayers?.last)
         XCTAssertFalse(figure === paws)
@@ -524,7 +548,7 @@ final class DesktopCompanionTests: XCTestCase {
     // MARK: - Hosting
 
     func testTheCompanionViewIsDecorativeAndClickThrough() {
-        let view = DesktopCompanionView(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
+        let view = DesktopCompanionView(frame: NSRect(x: 0, y: 0, width: 800, height: 600), frames: CatFrameSpy())
         XCTAssertTrue(view.isHidden)
         XCTAssertNil(view.hitTest(NSPoint(x: 400, y: 10)))
         XCTAssertFalse(view.isAccessibilityElement())
@@ -542,7 +566,8 @@ final class DesktopCompanionTests: XCTestCase {
     }
 
     func testTheCompanionSitsBetweenTheRendererViewAndTheClock() {
-        let renderer = NSView(), companion = DesktopCompanionView(frame: .zero), clock = DesktopClockView(frame: .zero)
+        let renderer = NSView(), companion = DesktopCompanionView(frame: .zero, frames: nil)
+        let clock = DesktopClockView(frame: .zero)
         let size = NSSize(width: 1440, height: 900)
         let content = DesktopWindowController.wallpaperContent(rendererView: renderer, size: size,
                                                                companionView: companion, clockView: clock)
@@ -640,7 +665,7 @@ final class DesktopCompanionTests: XCTestCase {
         let coordinator = DesktopCompanionCoordinator(settings: settings, pointer: pointer, schedule: timers.schedule,
                                                       geometry: { screens.geometry[$0] },
                                                       reducesMotion: { screens.reducesMotion },
-                                                      random: { $0.lowerBound })
+                                                      random: { $0.lowerBound }, frames: CatFrameSpy())
         for id in displays {
             let size = screens.geometry[id]?.frame.size ?? NSSize(width: 800, height: 600)
             _ = coordinator.makeView(for: id, frame: NSRect(origin: .zero, size: size))

@@ -20,12 +20,15 @@ final class DesktopCompanionView: NSView {
     }
 
     /// The peeking cat (#370) and the walking cat (#371). Only the chosen
-    /// one is drawn; the other stays an empty, hidden layer.
-    let cat = PeekingCatLayer()
-    let walker = WalkingCatLayer()
+    /// one has pictures; the other stays an empty, hidden layer.
+    let cat: PeekingCatLayer
+    let walker: WalkingCatLayer
     private(set) var content: Content?
 
-    override init(frame frameRect: NSRect) {
+    /// `frames` draws the cats' pictures; without it they stay empty.
+    init(frame frameRect: NSRect, frames: CatFrameSource? = CatRenderer.shared) {
+        cat = PeekingCatLayer(frames: frames)
+        walker = WalkingCatLayer(frames: frames)
         super.init(frame: frameRect)
         wantsLayer = true
         layer?.addSublayer(cat)
@@ -40,19 +43,25 @@ final class DesktopCompanionView: NSView {
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
     override func accessibilityChildren() -> [Any]? { [] }
 
-    /// Shows the character, drawing it again only when `content` changed.
+    /// Shows the character, asking for its pictures again only when
+    /// `content` changed.
     func show(_ next: Content) {
         if next != content {
             content = next
             CATransaction.begin()
             CATransaction.setDisableActions(true)
+            // The cats are pictures: between two pixels they would blur.
+            let scale = max(next.scale, 1)
+            let base = CGPoint(x: (next.base.x * scale).rounded() / scale, y: (next.base.y * scale).rounded() / scale)
             switch next.character {
             case .peekingCat:
-                cat.build(width: next.width, scale: next.scale, palette: next.coat.palette)
-                cat.position = next.base
+                walker.clear()
+                cat.build(width: next.width, scale: next.scale, coat: next.coat)
+                cat.position = base
             case .walkingCat:
-                walker.build(width: next.width, scale: next.scale, palette: next.coat.palette)
-                walker.position.y = next.base.y
+                cat.clear()
+                walker.build(width: next.width, scale: next.scale, coat: next.coat)
+                walker.position.y = base.y
             }
             cat.isHidden = next.character != .peekingCat
             walker.isHidden = next.character != .walkingCat
@@ -86,16 +95,5 @@ final class DesktopCompanionView: NSView {
         let head = CGPoint(x: cat.position.x + cat.headCenter.x, y: cat.position.y + cat.headCenter.y)
         let dx = point.x - head.x, dy = point.y - head.y
         return (dx * dx + dy * dy).squareRoot()
-    }
-}
-
-extension DesktopCompanionSettings.Coat {
-    var palette: CompanionPalette {
-        switch self {
-        case .charcoal: return .charcoal
-        case .ginger: return .ginger
-        case .gray: return .gray
-        case .cream: return .cream
-        }
     }
 }

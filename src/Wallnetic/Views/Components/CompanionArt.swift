@@ -1,271 +1,414 @@
 import AppKit
 import QuartzCore
 
-/// The colours of a companion's coat (#370). Original artwork: every
-/// companion is drawn with shape layers from these.
-struct CompanionPalette: Equatable {
-    var fur: CGColor
-    var paw: CGColor
-    var innerEar: CGColor
-    var iris: CGColor
-    var pupil: CGColor
-    var nose: CGColor
-    /// Toe lines and the outline of eyes and paws.
-    var line: CGColor
-    /// The line of a closed eye.
-    var lash: CGColor
-    var whisker: CGColor
-    /// Marks on the forehead and the back; nil for a plain coat.
-    var stripes: CGColor?
-    /// A soft edge around the cat, so that a dark cat stands out from a
-    /// dark wallpaper and a light one from a light wallpaper.
-    var rim: CGColor
-}
-
-extension CompanionPalette {
-    private static func color(_ hex: UInt32, alpha: CGFloat = 1) -> CGColor {
-        CGColor(srgbRed: CGFloat((hex >> 16) & 0xff) / 255, green: CGFloat((hex >> 8) & 0xff) / 255,
-                blue: CGFloat(hex & 0xff) / 255, alpha: alpha)
-    }
-
-    static let charcoal = CompanionPalette(
-        fur: color(0x25262c), paw: color(0x33353e), innerEar: color(0xd98c98), iris: color(0xf0d548),
-        pupil: color(0x101014), nose: color(0xd98c98), line: color(0x4d505c), lash: color(0x9a9da8),
-        whisker: color(0xffffff, alpha: 0.75), stripes: nil, rim: color(0xffffff, alpha: 0.45))
-
-    static let ginger = CompanionPalette(
-        fur: color(0xe88b3c), paw: color(0xf4a85f), innerEar: color(0xf7c6b0), iris: color(0xa8d672),
-        pupil: color(0x2b1a10), nose: color(0xd9737f), line: color(0xb5642a), lash: color(0x7a3e12),
-        whisker: color(0xffffff, alpha: 0.85), stripes: color(0xc96f27), rim: color(0x000000, alpha: 0.35))
-
-    static let gray = CompanionPalette(
-        fur: color(0x8d95a3), paw: color(0xa3abb8), innerEar: color(0xe7b7be), iris: color(0xf2c14e),
-        pupil: color(0x1b1d22), nose: color(0xd98c98), line: color(0x6b7280), lash: color(0x4b5160),
-        whisker: color(0xffffff, alpha: 0.85), stripes: color(0x737b89), rim: color(0x000000, alpha: 0.35))
-
-    static let cream = CompanionPalette(
-        fur: color(0xf1e4ce), paw: color(0xfaf1e0), innerEar: color(0xf2b8b5), iris: color(0x6fb7e9),
-        pupil: color(0x2a2420), nose: color(0xe08a8a), line: color(0xcdbb9c), lash: color(0x8a7658),
-        whisker: color(0xffffff, alpha: 0.9), stripes: nil, rim: color(0x000000, alpha: 0.4))
-
-    /// The fur a little darker, for the legs on the cat's far side.
-    var shadedFur: CGColor {
-        guard let parts = fur.components, parts.count >= 3 else { return fur }
-        return CGColor(srgbRed: parts[0] * 0.8, green: parts[1] * 0.8, blue: parts[2] * 0.8, alpha: 1)
-    }
-}
-
 /// What the companions' drawings share.
 enum CompanionArt {
     /// Nothing animates by itself: every movement of a companion is explicit.
     static let noActions: [String: CAAction] = [
         "position": NSNull(), "bounds": NSNull(), "frame": NSNull(), "hidden": NSNull(), "opacity": NSNull(),
-        "contents": NSNull(), "path": NSNull(), "fillColor": NSNull(), "strokeColor": NSNull(),
-        "transform": NSNull(), "sublayers": NSNull(), "contentsScale": NSNull(), "shadowColor": NSNull(),
-        "anchorPoint": NSNull(), "lineWidth": NSNull(),
+        "contents": NSNull(), "transform": NSNull(), "sublayers": NSNull(), "contentsScale": NSNull(),
+        "anchorPoint": NSNull(),
     ]
-
-    static func shape(_ path: CGPath, fill: CGColor?, stroke: CGColor? = nil, lineWidth: CGFloat = 0,
-                      scale: CGFloat) -> CAShapeLayer {
-        let layer = CAShapeLayer()
-        layer.actions = noActions
-        layer.contentsScale = scale
-        layer.path = path
-        layer.fillColor = fill
-        layer.strokeColor = stroke
-        layer.lineWidth = lineWidth
-        layer.lineJoin = .round
-        layer.lineCap = .round
-        return layer
-    }
 }
 
-/// A cat's head seen from the front: ears, head, forehead marks, whiskers
-/// and nose, and where its eyes go.
+/// A cat, or a part of one, as pictures (#370, #371): the picture of the
+/// pose it is in, and over it the paint of its eyes when they look somewhere
+/// or close.
 ///
-/// Its design space has the origin 14 units under the middle of the head
-/// (the edge the peeking cat looks over), with y up. The head is 184 units
-/// wide; `unit` is the length of one of them in points.
-struct CatHeadArt {
-    static let eyeCenter = CGPoint(x: 36, y: 40)
-    /// The middle of the head, above the origin.
-    static let center = CGPoint(x: 0, y: 14)
-
-    var unit: CGFloat
-    /// Where the design origin is in the parent layer.
-    var origin: CGPoint = .zero
-    var scale: CGFloat
-
-    func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
-        CGPoint(x: origin.x + x * unit, y: origin.y + y * unit)
+/// The layer's origin is the companion's own origin; a picture knows where
+/// it lies around that. The pictures come from a `CatFrameSource` and may
+/// arrive later than they are asked for: until then the layer shows what it
+/// has. Once they are there, nothing is drawn again for this look.
+final class CatFigureLayer: CALayer {
+    /// What every picture of a figure has in common.
+    struct Look: Equatable {
+        var coat: DesktopCompanionSettings.Coat
+        /// The pictures' pixels for one unit of the model.
+        var pixelsPerUnit: CGFloat
+        /// The display's pixels for a point.
+        var scale: CGFloat
+        var part = CatFrame.Part.whole
     }
 
-    func rect(_ rect: CGRect) -> CGRect {
-        CGRect(x: origin.x + rect.minX * unit, y: origin.y + rect.minY * unit,
-               width: rect.width * unit, height: rect.height * unit)
+    /// Poses to show in turn from a time on, once their pictures are there.
+    private struct Cycle {
+        var poses: [CatPose]
+        var period: TimeInterval
+        var starts: CFTimeInterval
+        var duration: TimeInterval
     }
 
-    /// A closed shape through design points; `side` -1 mirrors it to the left.
-    func polygon(_ points: [(CGFloat, CGFloat)], side: CGFloat = 1) -> CGPath {
-        let path = CGMutablePath()
-        for (index, corner) in points.enumerated() {
-            let point = point(side * corner.0, corner.1)
-            if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
-        }
-        path.closeSubpath()
-        return path
-    }
+    /// The lids of one blink, in the steps of `CatEyes.closed`.
+    private static let blinkLids: [Int8] = [5, 9, 10, 9, 5]
+    static let blinkDuration: TimeInterval = 0.2
 
-    func addLine(to path: CGMutablePath, from: (CGFloat, CGFloat), to: (CGFloat, CGFloat)) {
-        path.move(to: point(from.0, from.1))
-        path.addLine(to: point(to.0, to.1))
-    }
+    private var source: CatFrameSource?
+    private let body = CALayer()
+    private let eyeLayer = CALayer()
 
-    func shape(_ path: CGPath, fill: CGColor?, stroke: CGColor? = nil, lineWidth: CGFloat = 0) -> CAShapeLayer {
-        CompanionArt.shape(path, fill: fill, stroke: stroke, lineWidth: lineWidth * unit, scale: scale)
-    }
+    private(set) var look: Look?
+    /// The pose that was asked for.
+    private(set) var pose: CatPose?
+    /// The pose whose picture is shown; nil before the first one is there.
+    private(set) var shownPose: CatPose?
+    private var pictures: [CatPose: CGImage] = [:]
+    /// Counts the looks, so that pictures of an earlier one are not used.
+    private var generation = 0
+    /// The requests that are not answered yet.
+    private var drawings: [Int: CatDrawing] = [:]
+    private var nextDrawing = 0
 
-    /// Adds the head's shapes to `parent`, back to front.
-    func add(to parent: CALayer, palette: CompanionPalette) {
-        // Ears: a stroke in the fur's colour rounds their corners.
-        for side in [-1.0, 1.0] as [CGFloat] {
-            parent.addSublayer(shape(polygon([(84, 30), (73, 125), (20, 88), (50, 50)], side: side),
-                                     fill: palette.fur, stroke: palette.fur, lineWidth: 10))
-            parent.addSublayer(shape(polygon([(76, 63), (70, 110), (39, 89)], side: side),
-                                     fill: palette.innerEar, stroke: palette.innerEar, lineWidth: 4))
-        }
-        parent.addSublayer(shape(CGPath(ellipseIn: rect(CGRect(x: -92, y: -66, width: 184, height: 160)),
-                                        transform: nil), fill: palette.fur))
-        if let stripes = palette.stripes {
-            let marks = CGMutablePath()
-            addLine(to: marks, from: (0, 91), to: (0, 75))
-            addLine(to: marks, from: (-15, 88), to: (-12, 75))
-            addLine(to: marks, from: (15, 88), to: (12, 75))
-            parent.addSublayer(shape(marks, fill: nil, stroke: stripes, lineWidth: 5))
-        }
-        // Whiskers reach past the head.
-        let whiskers = CGMutablePath()
-        for side in [-1.0, 1.0] as [CGFloat] {
-            addLine(to: whiskers, from: (side * 66, 17), to: (side * 122, 27))
-            addLine(to: whiskers, from: (side * 67, 10), to: (side * 124, 9))
-        }
-        parent.addSublayer(shape(whiskers, fill: nil, stroke: palette.whisker, lineWidth: 1.4))
-        parent.addSublayer(shape(polygon([(6.5, 15), (-6.5, 15), (0, 7.5)]), fill: palette.nose,
-                                 stroke: palette.nose, lineWidth: 2.5))
-    }
-}
+    /// The eye picture that is shown; nil when the pose's own eyes are.
+    private(set) var shownEyes: CatFrame?
+    private var isDrawingEyes = false
+    /// The eyes a pose waits for before it shows, the pose that has waited,
+    /// and what came of it.
+    private var awaitedEyes: CatFrame?
+    private var eyesWaitedFor: CatPose?
+    private var arrivedEyes: (frame: CatFrame, image: CGImage)?
+    private var blinkID = 0
+    private var isBlinkPending = false
+    private var cycle: Cycle?
 
-/// One eye of a companion: it looks where it is told, blinks and closes.
-final class CompanionEye {
-    /// -1 for the left eye, 1 for the right.
-    let side: CGFloat
-    let container = CALayer()
-    private let iris = CAShapeLayer()
-    private let clip = CALayer()
-    private let pupil = CAShapeLayer()
-    private let glint = CAShapeLayer()
-    private let closedLine = CAShapeLayer()
-
-    // In the head's design units.
-    static let size = CGSize(width: 40, height: 36)
-    static let pupilSize = CGSize(width: 19, height: 27)
-    /// How far a pupil moves from the middle of its eye.
-    static let reach = CGSize(width: 9.5, height: 6)
-
-    init(side: CGFloat) {
-        self.side = side
-        for layer in [container, iris, clip, pupil, glint, closedLine] as [CALayer] {
+    init(source: CatFrameSource?) {
+        self.source = source
+        super.init()
+        for layer in [self, body, eyeLayer] {
             layer.actions = CompanionArt.noActions
+            layer.anchorPoint = .zero
         }
-        let mask = CAShapeLayer()
-        mask.actions = CompanionArt.noActions
-        clip.mask = mask
-        container.addSublayer(iris)
-        container.addSublayer(clip)
-        clip.addSublayer(pupil)
-        pupil.addSublayer(glint)
-        container.addSublayer(closedLine)
-        closedLine.isHidden = true
+        addSublayer(body)
+        addSublayer(eyeLayer)
     }
 
-    /// Draws the eye for a head of `unit`, with its middle at `center` in
-    /// the layer that holds `container`.
-    func build(unit: CGFloat, center: CGPoint, scale: CGFloat, palette: CompanionPalette) {
-        let size = CGSize(width: Self.size.width * unit, height: Self.size.height * unit)
-        let bounds = CGRect(origin: .zero, size: size)
-        let oval = CGPath(ellipseIn: bounds, transform: nil)
-        container.bounds = bounds
-        container.position = center
-
-        iris.contentsScale = scale
-        iris.frame = bounds
-        iris.path = oval
-        iris.fillColor = palette.iris
-        iris.strokeColor = palette.line
-        iris.lineWidth = 1.2 * unit
-
-        // The pupil is cut to the eye, so it can go a little under its edge.
-        clip.frame = bounds
-        if let mask = clip.mask as? CAShapeLayer {
-            mask.contentsScale = scale
-            mask.frame = bounds
-            mask.path = oval
-        }
-        let pupilSize = CGSize(width: Self.pupilSize.width * unit, height: Self.pupilSize.height * unit)
-        pupil.contentsScale = scale
-        pupil.bounds = CGRect(origin: .zero, size: pupilSize)
-        pupil.path = CGPath(ellipseIn: pupil.bounds, transform: nil)
-        pupil.fillColor = palette.pupil
-        pupil.position = CGPoint(x: size.width / 2, y: size.height / 2)
-        let radius = 3.2 * unit
-        glint.contentsScale = scale
-        glint.frame = CGRect(x: pupilSize.width / 2 - 4.5 * unit - radius, y: pupilSize.height / 2 + 4.5 * unit - radius,
-                             width: radius * 2, height: radius * 2)
-        glint.path = CGPath(ellipseIn: glint.bounds, transform: nil)
-        glint.fillColor = CGColor(gray: 1, alpha: 0.92)
-
-        // A closed eye is one line that sags in the middle.
-        let line = CGMutablePath()
-        line.move(to: CGPoint(x: 3 * unit, y: 21 * unit))
-        line.addQuadCurve(to: CGPoint(x: 37 * unit, y: 21 * unit), control: CGPoint(x: 20 * unit, y: 6 * unit))
-        closedLine.contentsScale = scale
-        closedLine.frame = bounds
-        closedLine.path = line
-        closedLine.fillColor = nil
-        closedLine.strokeColor = palette.lash
-        closedLine.lineWidth = 3 * unit
-        closedLine.lineCap = .round
+    override init(layer: Any) {
+        super.init(layer: layer)
     }
 
-    /// The pupil's offset from the middle of the eye.
-    var offset: CGSize {
-        get {
-            CGSize(width: pupil.position.x - container.bounds.midX, height: pupil.position.y - container.bounds.midY)
+    required init?(coder: NSCoder) { nil }
+
+    // MARK: - Pictures
+
+    /// Makes the figure ready for `groups` of poses with `look`: the first
+    /// group is drawn at once, the others after each other. Pictures of
+    /// another look are dropped, but what is on screen stays until the new
+    /// picture is there; pictures that are there are not drawn again.
+    func prepare(_ look: Look, poses groups: [[CatPose]]) {
+        if look != self.look {
+            drop()
+            self.look = look
         }
-        set {
-            pupil.position = CGPoint(x: container.bounds.midX + newValue.width,
-                                     y: container.bounds.midY + newValue.height)
+        for (index, group) in groups.enumerated() { request(group, urgent: index == 0) }
+        refresh()
+    }
+
+    /// Shows the picture of `pose`, as soon as it is there.
+    func show(_ pose: CatPose) {
+        self.pose = pose
+        if look != nil, pictures[pose] == nil { request([pose], urgent: true) }
+        refresh()
+    }
+
+    /// Drops every picture and everything that is under way, and shows
+    /// nothing.
+    func clear() {
+        drop()
+        look = nil
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        body.contents = nil
+        eyeLayer.contents = nil
+        CATransaction.commit()
+    }
+
+    /// Forgets the pictures of the look that was, and ends what is under
+    /// way for it.
+    private func drop() {
+        generation += 1
+        drawings.values.forEach { $0.cancel() }
+        drawings.removeAll()
+        isDrawingEyes = false
+        awaitedEyes = nil
+        eyesWaitedFor = nil
+        arrivedEyes = nil
+        pictures.removeAll()
+        shownPose = nil
+        shownEyes = nil
+        endBlink()
+        stopRunning()
+        stopPlaying()
+    }
+
+    /// Whether the picture of `pose` is there.
+    func has(_ pose: CatPose) -> Bool { pictures[pose] != nil }
+
+    /// Whether nothing is left to wait for before `poses` can show: their
+    /// pictures are there, or nobody draws any.
+    func isReady(for poses: [CatPose]) -> Bool { source == nil || poses.allSatisfy(has) }
+
+    private func frame(_ pose: CatPose, _ look: Look, eyes: CatEyes? = nil) -> CatFrame {
+        CatFrame(pose: pose, part: look.part, coat: look.coat, pixelsPerUnit: look.pixelsPerUnit, eyes: eyes)
+    }
+
+    /// Asks the source for pictures. The answer is for the look that asked:
+    /// after another look or a `clear` it never comes.
+    private func draw(_ frames: [CatFrame], urgent: Bool, then completion: @escaping ([CatFrame: CGImage]) -> Void) {
+        guard let source else { return }
+        let id = nextDrawing, generation = generation
+        nextDrawing += 1
+        var isAnswered = false
+        let drawing = source.draw(frames, urgent: urgent) { [weak self] found in
+            isAnswered = true
+            guard let self, generation == self.generation else { return }
+            self.drawings[id] = nil
+            completion(found)
+        }
+        // Pictures that are kept are answered before `draw` returns.
+        if !isAnswered { drawings[id] = drawing }
+    }
+
+    private func request(_ poses: [CatPose], urgent: Bool) {
+        guard let look else { return }
+        let wanted = poses.filter { pictures[$0] == nil }
+        guard !wanted.isEmpty else { return }
+        let frames = wanted.map { frame($0, look) }
+        draw(frames, urgent: urgent) { [weak self] found in
+            guard let self else { return }
+            for (pose, frame) in zip(wanted, frames) {
+                if let image = found[frame] { self.pictures[pose] = image }
+            }
+            self.refresh()
         }
     }
 
-    /// Whether the open eye is drawn, and not the line of a closed one.
-    var isOpen: Bool { !iris.isHidden && !clip.isHidden && closedLine.isHidden }
-
-    /// Closed, the eye is a line. Closing ends a blink.
-    func setClosed(_ closed: Bool) {
-        container.removeAnimation(forKey: "blink")
-        iris.isHidden = closed
-        clip.isHidden = closed
-        closedLine.isHidden = !closed
+    private func pixels(of pose: CatPose, _ look: Look) -> CatModel.Pixels {
+        CatModel.pixels(of: pose, part: look.part, pixelsPerUnit: look.pixelsPerUnit)
     }
 
+    /// Shows what is there of what was asked for. A pose waits for the
+    /// picture of its eyes, unless `waitsForEyes` is false.
+    private func refresh(waitsForEyes: Bool = true) {
+        guard let look, let pose, let image = pictures[pose] else { return }
+        if shownPose != pose {
+            // A pose and its eyes change in one step: eyes that looked
+            // ahead for a frame in between would twitch.
+            var eyePicture: (frame: CatFrame, image: CGImage)?
+            if let wanted = eyeFrame(of: pose) {
+                if let kept = source?.picture(wanted) {
+                    eyePicture = (wanted, kept)
+                } else if let arrivedEyes, arrivedEyes.frame.pose == wanted.pose {
+                    // The look moved on while these were drawn: they are
+                    // nearly right, and the right ones follow.
+                    eyePicture = arrivedEyes
+                } else if waitsForEyes, eyesWaitedFor != wanted.pose {
+                    return awaitEyes(wanted)
+                }
+            }
+            arrivedEyes = nil
+            eyesWaitedFor = nil
+            // Pictures that are played lie where the pose before did.
+            if let shownPose, pixels(of: shownPose, look) != pixels(of: pose, look) { stopPlaying() }
+            let rect = pixels(of: pose, look).rect(scale: look.scale)
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            body.contents = image
+            body.contentsScale = look.scale
+            body.bounds = CGRect(origin: .zero, size: rect.size)
+            body.position = rect.origin
+            shownPose = pose
+            // The eyes of the pose before are not this one's.
+            endBlink()
+            eyeLayer.contents = eyePicture?.image
+            shownEyes = eyePicture?.frame
+            if look.part != .paws, let eyePose = CatModel.eyePose(of: pose) {
+                let eyes = CatModel.eyePixels(of: eyePose, part: look.part, pixelsPerUnit: look.pixelsPerUnit)
+                    .rect(scale: look.scale)
+                eyeLayer.contentsScale = look.scale
+                eyeLayer.bounds = CGRect(origin: .zero, size: eyes.size)
+                eyeLayer.position = eyes.origin
+            }
+            CATransaction.commit()
+        }
+        showEyes()
+        if let cycle, body.animation(forKey: "run") == nil {
+            let now = CACurrentMediaTime()
+            if cycle.starts + cycle.duration <= now || startRunning(cycle, at: now) { self.cycle = nil }
+        }
+    }
+
+    // MARK: - Eyes
+
+    /// Where the eyes look and how far they are closed.
+    var eyes = CatEyes.ahead {
+        didSet {
+            if eyes != oldValue { showEyes() }
+        }
+    }
+
+    /// The picture of the eyes as they are now, for a cat in `shown`; nil
+    /// when the pose's own picture has them so.
+    private func eyeFrame(of shown: CatPose?) -> CatFrame? {
+        guard let look, look.part != .paws, let shown, let pose = CatModel.eyePose(of: shown) else { return nil }
+        let settled = eyes.settled
+        return settled == .ahead ? nil : frame(pose, look, eyes: settled)
+    }
+
+    /// Has the eyes of a pose that is about to show drawn. The pose waits
+    /// for them once, and shows without them when they cannot be drawn.
+    private func awaitEyes(_ frame: CatFrame) {
+        guard awaitedEyes == nil else { return }
+        awaitedEyes = frame
+        draw([frame], urgent: true) { [weak self] found in
+            guard let self else { return }
+            self.awaitedEyes = nil
+            // The pose may have shown without them meanwhile.
+            if self.shownPose != self.pose {
+                self.eyesWaitedFor = frame.pose
+                if let image = found[frame] { self.arrivedEyes = (frame, image) }
+            }
+            self.refresh()
+        }
+    }
+
+    private func setEyePicture(_ image: CGImage?, for frame: CatFrame?) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        eyeLayer.contents = image
+        CATransaction.commit()
+        shownEyes = frame
+    }
+
+    private func showEyes() {
+        guard let frame = eyeFrame(of: shownPose) else { return setEyePicture(nil, for: nil) }
+        guard frame != shownEyes else { return }
+        if let image = source?.picture(frame) { return setEyePicture(image, for: frame) }
+        // One look is drawn at a time; where the eyes look by then is
+        // asked for when it is done.
+        guard !isDrawingEyes, source != nil else { return }
+        isDrawingEyes = true
+        draw([frame], urgent: true) { [weak self] found in
+            guard let self else { return }
+            self.isDrawingEyes = false
+            // Without a picture the eyes stay as they are.
+            guard let image = found[frame] else { return }
+            let current = self.eyeFrame(of: self.shownPose)
+            if frame.pose == current?.pose { self.setEyePicture(image, for: frame) }
+            if frame != current { self.showEyes() }
+        }
+    }
+
+    /// One blink: the lids close over the eyes as they look now, and open.
     func blink() {
-        let blink = CAKeyframeAnimation(keyPath: "transform.scale.y")
-        blink.values = [1, 0.08, 1]
-        blink.keyTimes = [0, 0.45, 1]
-        blink.duration = 0.18
-        container.add(blink, forKey: "blink")
+        guard let look, look.part != .paws, source != nil, let shownPose,
+              let pose = CatModel.eyePose(of: shownPose), !isBlinking, eyes.lid < Int8(CatEyes.closed) else { return }
+        let frames = Self.blinkLids.map { lid -> CatFrame in
+            var closing = eyes
+            closing.lid = max(closing.lid, lid)
+            return frame(pose, look, eyes: closing.settled)
+        }
+        blinkID += 1
+        isBlinkPending = true
+        let id = blinkID
+        draw(frames, urgent: true) { [weak self] found in
+            guard let self, id == self.blinkID, self.isBlinkPending else { return }
+            self.isBlinkPending = false
+            let images = frames.compactMap { found[$0] }
+            guard images.count == frames.count else { return }
+            let blink = CAKeyframeAnimation(keyPath: "contents")
+            blink.values = images
+            blink.calculationMode = .discrete
+            blink.duration = Self.blinkDuration
+            self.eyeLayer.add(blink, forKey: "blink")
+        }
     }
 
-    var isBlinking: Bool { container.animation(forKey: "blink") != nil }
+    var isBlinking: Bool { isBlinkPending || eyeLayer.animation(forKey: "blink") != nil }
+
+    func endBlink() {
+        blinkID += 1
+        isBlinkPending = false
+        eyeLayer.removeAnimation(forKey: "blink")
+    }
+
+    // MARK: - Walking
+
+    /// Shows `poses` in turn, each cycle taking `period`, for `duration`
+    /// seconds; then the figure's own pose shows again. Core Animation
+    /// changes the pictures: the app does nothing while they run. Pictures
+    /// that are not there yet join in when they arrive. With `start`, a
+    /// time of `CACurrentMediaTime`, the first cycle begins then.
+    func run(_ poses: [CatPose], period: TimeInterval, for duration: TimeInterval, from start: CFTimeInterval? = nil) {
+        stopRunning()
+        guard duration > 0, period > 0, !poses.isEmpty else { return }
+        let now = CACurrentMediaTime()
+        let wanted = Cycle(poses: poses, period: period, starts: start ?? now, duration: duration)
+        if !startRunning(wanted, at: now) { cycle = wanted }
+    }
+
+    /// Starts a cycle at `now`: at its own time when that is still to come,
+    /// and for what is left of it when its pictures arrived late.
+    private func startRunning(_ cycle: Cycle, at now: CFTimeInterval) -> Bool {
+        // The pictures of a walk lie where the standing cat's does.
+        guard let pose, shownPose == pose else { return false }
+        let images = cycle.poses.compactMap { pictures[$0] }
+        guard images.count == cycle.poses.count else { return false }
+        let run = CAKeyframeAnimation(keyPath: "contents")
+        run.values = images
+        run.calculationMode = .discrete
+        run.duration = cycle.period
+        run.repeatDuration = cycle.duration - max(0, now - cycle.starts)
+        if cycle.starts > now { run.beginTime = body.convertTime(cycle.starts, from: nil) }
+        body.add(run, forKey: "run")
+        return true
+    }
+
+    func stopRunning() {
+        cycle = nil
+        body.removeAnimation(forKey: "run")
+    }
+
+    /// The animation that changes the pictures of a walk, while it runs.
+    var runAnimation: CAAnimation? { body.animation(forKey: "run") }
+
+    // MARK: - Turning
+
+    /// Shows the pictures of `poses` once, each for `interval` seconds, from
+    /// `start` on, a time of `CACurrentMediaTime`; then the figure's own
+    /// pose shows again. The pictures have eyes of their own: the figure's
+    /// are hidden meanwhile. False, with nothing shown, when a picture is
+    /// missing or the pictures lie elsewhere than the figure's pose.
+    func play(_ poses: [CatPose], interval: TimeInterval, from start: CFTimeInterval) -> Bool {
+        stopPlaying()
+        guard let look, let pose, let first = poses.first, interval > 0, pictures[pose] != nil,
+              pixels(of: first, look) == pixels(of: pose, look) else { return false }
+        let images = poses.compactMap { pictures[$0] }
+        guard images.count == poses.count else { return false }
+        // The pose is under the pictures from now on, also when its eyes
+        // are still being drawn: they are hidden until the pictures end.
+        if shownPose != pose { refresh(waitsForEyes: false) }
+        guard shownPose == pose else { return false }
+        endBlink()
+        let duration = interval * TimeInterval(poses.count)
+        let play = CAKeyframeAnimation(keyPath: "contents")
+        play.values = images
+        play.calculationMode = .discrete
+        play.duration = duration
+        play.beginTime = body.convertTime(start, from: nil)
+        body.add(play, forKey: "play")
+        let hide = CABasicAnimation(keyPath: "opacity")
+        hide.fromValue = 0
+        hide.toValue = 0
+        hide.duration = duration
+        hide.beginTime = eyeLayer.convertTime(start, from: nil)
+        eyeLayer.add(hide, forKey: "play")
+        return true
+    }
+
+    func stopPlaying() {
+        body.removeAnimation(forKey: "play")
+        eyeLayer.removeAnimation(forKey: "play")
+    }
+
+    /// The animation that shows pictures once, while it runs.
+    var playAnimation: CAAnimation? { body.animation(forKey: "play") }
 }

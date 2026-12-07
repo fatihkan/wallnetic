@@ -39,6 +39,8 @@ final class DesktopCompanionCoordinator {
     private let reducesMotion: () -> Bool
     private let random: (ClosedRange<TimeInterval>) -> TimeInterval
     private let now: () -> TimeInterval
+    /// Draws the cats' pictures; nil on a Mac without a Metal device.
+    private let frames: CatFrameSource?
     private var preferences: DesktopCompanionSettings.Preferences
     private var views: [CGDirectDisplayID: DesktopCompanionView] = [:]
     /// The walking cats' walkers (#371), one per display that shows one.
@@ -60,7 +62,9 @@ final class DesktopCompanionCoordinator {
          geometry: @escaping (CGDirectDisplayID) -> Geometry? = DesktopClockCoordinator.screenGeometry,
          reducesMotion: @escaping () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion },
          random: @escaping (ClosedRange<TimeInterval>) -> TimeInterval = { TimeInterval.random(in: $0) },
-         now: @escaping () -> TimeInterval = { CACurrentMediaTime() }) {
+         now: @escaping () -> TimeInterval = { CACurrentMediaTime() },
+         frames: CatFrameSource? = CatRenderer.shared) {
+        self.frames = frames
         self.settings = settings
         self.pointer = pointer
         self.schedule = schedule
@@ -86,7 +90,7 @@ final class DesktopCompanionCoordinator {
     /// A companion view for a display, to be added to its wallpaper window's
     /// content above the renderer view and below the clock.
     func makeView(for id: CGDirectDisplayID, frame: NSRect) -> NSView {
-        let view = DesktopCompanionView(frame: frame)
+        let view = DesktopCompanionView(frame: frame, frames: frames)
         view.autoresizingMask = [.width, .height]
         views[id] = view
         // A walker belongs to the view it was made for.

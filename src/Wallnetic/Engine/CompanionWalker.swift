@@ -26,6 +26,8 @@ final class CompanionWalker {
     }
 
     typealias Schedule = DesktopCompanionCoordinator.Schedule
+    /// How long a cat waits before it asks again for the pictures of its walk.
+    static let pictureWait: TimeInterval = 0.5
     private typealias Rules = CompanionWalkRules
 
     private struct Walk {
@@ -163,6 +165,9 @@ final class CompanionWalker {
 
     /// Starts the next walk, or looks at a pointer that is near.
     private func walkOn() {
+        // The steps of a walk are pictures that are drawn once, in the
+        // background: until they are there the cat stays as it is.
+        guard cat.isReadyToWalk else { return after(Self.pictureWait) { [weak self] in self?.walkOn() } }
         let here = currentX
         guard !reducesMotion,
               let target = Rules.target(from: here, in: range, length: cat.width,
@@ -183,11 +188,12 @@ final class CompanionWalker {
             }
         }
         let duration = Rules.duration(from: here, to: destination, length: cat.width, speed: WalkingCatLayer.speed)
-        walk = Walk(from: here, to: destination, start: now(), duration: duration, stopsForPointer: stops)
-        cat.walk(from: here, to: destination, duration: duration)
+        // A cat that faces the other way turns round before it sets off.
+        let turn = cat.walk(from: here, to: destination, duration: duration)
+        walk = Walk(from: here, to: destination, start: now() + turn, duration: duration, stopsForPointer: stops)
         activity = .walking
         look()
-        after(duration) { [weak self] in self?.arrived() }
+        after(turn + duration) { [weak self] in self?.arrived() }
     }
 
     private func arrived() {
@@ -211,13 +217,15 @@ final class CompanionWalker {
     /// Stands where it is for a moment, then walks on. A cat that turned
     /// round the instant it arrived looked like a toy on a rail.
     private func pause() {
+        cat.setPose(.standing)
         activity = .pausing
         after(random(Rules.pauseTime)) { [weak self] in self?.walkOn() }
     }
 
-    /// Stands facing the pointer until it leaves or the cat loses interest.
+    /// Stands on the pointer's side with its head turned to the viewer,
+    /// until the pointer leaves or the cat loses interest.
     private func watch() {
-        cat.setPose(.standing)
+        cat.setPose(.watching)
         if let pointer, let x, pointer.x != x { cat.setFacing(pointer.x < x ? -1 : 1, animated: true) }
         activity = .watching
         look()

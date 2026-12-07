@@ -9,7 +9,7 @@ final class WalkingCatTests: XCTestCase {
     /// Where its middle can be on that display.
     private let range: ClosedRange<CGFloat> = 87...1833
     /// Points it walks in a second.
-    private let pace: CGFloat = 155 * 0.45
+    private let pace: CGFloat = 155 * WalkingCatLayer.speed
     private let far = CGPoint(x: 960, y: 900)
     private var suite: String!
     private var defaults: UserDefaults!
@@ -47,9 +47,10 @@ final class WalkingCatTests: XCTestCase {
 
     func testAWalkTakesItsDistanceAtTheCatsPace() {
         typealias Rules = CompanionWalkRules
-        XCTAssertEqual(Rules.duration(from: 100, to: 100 + pace * 10, length: length, speed: 0.45), 10, accuracy: 0.001)
-        XCTAssertEqual(Rules.duration(from: 800, to: 800 - pace * 3, length: length, speed: 0.45), 3, accuracy: 0.001)
-        XCTAssertEqual(Rules.duration(from: 100, to: 500, length: 0, speed: 0.45), 0)
+        let speed = WalkingCatLayer.speed
+        XCTAssertEqual(Rules.duration(from: 100, to: 100 + pace * 10, length: length, speed: speed), 10, accuracy: 0.001)
+        XCTAssertEqual(Rules.duration(from: 800, to: 800 - pace * 3, length: length, speed: speed), 3, accuracy: 0.001)
+        XCTAssertEqual(Rules.duration(from: 100, to: 500, length: 0, speed: speed), 0)
         XCTAssertEqual(Rules.position(from: 100, to: 500, duration: 8, elapsed: 2), 200)
         XCTAssertEqual(Rules.position(from: 500, to: 100, duration: 8, elapsed: 6), 200)
         XCTAssertEqual(Rules.position(from: 100, to: 500, duration: 8, elapsed: 20), 500, "It stops at its end")
@@ -100,35 +101,74 @@ final class WalkingCatTests: XCTestCase {
     // MARK: - Drawing
 
     func testTheWalkingCatIsDrawnOnceForASizeAScaleAndACoat() throws {
-        let cat = WalkingCatLayer()
+        let frames = CatFrameSpy()
+        let cat = WalkingCatLayer(frames: frames)
         XCTAssertEqual(cat.pose, .sitting)
-        cat.build(width: 200, scale: 2, palette: .ginger)
-        let flip = try XCTUnwrap(cat.sublayers?.first)
-        let fur = try XCTUnwrap(flip.sublayers?.first)
-        XCTAssertTrue(fur.shouldRasterize, "Still, everything but the eyes is one bitmap")
-        XCTAssertEqual(fur.rasterizationScale, 2)
-        let sitting = try XCTUnwrap(fur.sublayers?[1])
-        let shapes = try XCTUnwrap(sitting.sublayers)
-        XCTAssertGreaterThan(shapes.count, 5)
-        XCTAssertFalse(sitting.isHidden)
-        XCTAssertEqual(fur.sublayers?.first?.isHidden, true, "The standing figure is not drawn while it sits")
+        cat.build(width: 200, scale: 2, coat: .ginger)
+        let unit = 200 / WalkingCatLayer.unitsPerLength * 2
+        XCTAssertEqual(frames.drawn.first, CatFrame(pose: .sit, coat: .ginger, pixelsPerUnit: unit),
+                       "First the picture it shows")
+        XCTAssertEqual(frames.urgent, [true, false, false], "The others wait behind it")
+        // Then the steps of its walk and its turn, and the other poses it
+        // can take.
+        XCTAssertEqual(Array(frames.drawn[1...31].map(\.pose)), [.stand] + CatPose.walkCycle + CatPose.turning)
+        XCTAssertEqual(Set(frames.drawn.map(\.pose)),
+                       Set([.sit, .stand, .watch, .sleep] + CatPose.walkCycle + CatPose.turning))
+        XCTAssertEqual(frames.drawn.count, 34)
+        XCTAssertTrue(frames.drawn.allSatisfy { $0.coat == .ginger && $0.pixelsPerUnit == unit && $0.eyes == nil })
+        let figure = try XCTUnwrap(cat.sublayers?.first?.sublayers?.first as? CatFigureLayer)
+        XCTAssertEqual(figure.shownPose, .sit)
 
-        cat.build(width: 200, scale: 2, palette: .ginger)
-        XCTAssertTrue(sitting.sublayers?.first === shapes.first, "The same request draws nothing again")
-        cat.build(width: 260, scale: 2, palette: .ginger)
-        XCTAssertFalse(sitting.sublayers?.first === shapes.first)
+        cat.build(width: 200, scale: 2, coat: .ginger)
+        XCTAssertEqual(frames.drawn.count, 34, "The same request draws nothing again")
+        cat.setPose(.standing)
+        XCTAssertEqual(figure.shownPose, .stand)
+        cat.setPose(.watching)
+        XCTAssertEqual(figure.shownPose, .watch)
+        cat.walk(from: 100, to: 400, duration: 3)
+        cat.setAsleep(true)
+        XCTAssertEqual(figure.shownPose, .sleep, "It lies down to sleep")
+        XCTAssertEqual(frames.drawn.count, 34, "Every pose and every step is a picture that is there")
+
+        cat.build(width: 260, scale: 2, coat: .ginger)
+        XCTAssertEqual(frames.drawn.count, 68)
+        XCTAssertEqual(frames.drawn[34].pose, .sleep, "First the picture it shows")
         XCTAssertEqual(cat.width, 260)
+        cat.build(width: 260, scale: 2, coat: .cream)
+        XCTAssertEqual(frames.drawn.count, 102)
+        XCTAssertEqual(cat.coat, .cream)
 
-        // A plain coat has no marks: one shape fewer on the body.
-        let striped = sitting.sublayers?.count ?? 0
-        cat.build(width: 260, scale: 2, palette: .cream)
-        XCTAssertEqual(sitting.sublayers?.count, striped - 1)
-        XCTAssertEqual(cat.palette, .cream)
+        // Cleared, it has no picture; it keeps its place and its pose.
+        cat.halt(at: 300)
+        cat.clear()
+        XCTAssertEqual(cat.width, 0)
+        XCTAssertNil(figure.shownPose)
+        XCTAssertEqual(cat.position.x, 300)
+        XCTAssertTrue(cat.isAsleep)
+    }
+
+    func testAStillCatLiesOnWholePixelsAndAWalkingOneMovesFreely() throws {
+        let cat = WalkingCatLayer(frames: CatFrameSpy())
+        cat.build(width: 200, scale: 2, coat: .gray)
+        let flip = try XCTUnwrap(cat.sublayers?.first)
+        // Half a point is a pixel here: 100.3 is drawn at 100.5.
+        cat.halt(at: 100.3)
+        XCTAssertEqual(cat.position.x, 100.3, "Its place is what the walker said")
+        XCTAssertEqual(cat.position.x + flip.position.x, 100.5, accuracy: 0.0001)
+        cat.walk(from: 100.3, to: 417.2, duration: 4)
+        XCTAssertEqual(flip.position.x, 0, "On a walk the move decides where it is")
+        cat.halt(at: 233.9)
+        XCTAssertEqual(cat.position.x + flip.position.x, 234, accuracy: 0.0001)
+        cat.build(width: 200, scale: 1, coat: .gray)
+        cat.halt(at: 233.4)
+        XCTAssertEqual(cat.position.x + flip.position.x, 233, accuracy: 0.0001)
     }
 
     func testAWalkMovesTheCatWithAnimationsThatEndByThemselves() throws {
-        let cat = WalkingCatLayer()
-        cat.build(width: 200, scale: 1, palette: .charcoal)
+        let frames = CatFrameSpy()
+        let cat = WalkingCatLayer(frames: frames)
+        cat.build(width: 200, scale: 1, coat: .charcoal)
+        let drawn = frames.drawn.count
         cat.halt(at: 100)
         XCTAssertFalse(cat.isWalking)
 
@@ -138,9 +178,14 @@ final class WalkingCatTests: XCTestCase {
         XCTAssertEqual(cat.position.x, 500, "Where the walk ends")
         XCTAssertEqual(cat.stride, .init(from: 100, to: 500, duration: 4))
         XCTAssertTrue(cat.isWalking)
-        // The move, four legs, the tail and the bob.
+        // The move, and the pictures of the walk's steps in turn.
         let animations = cat.walkAnimations
-        XCTAssertEqual(animations.count, 7)
+        XCTAssertEqual(animations.count, 2)
+        let steps = try XCTUnwrap(animations.last as? CAKeyframeAnimation)
+        XCTAssertEqual(steps.keyPath, "contents")
+        XCTAssertEqual(steps.values?.count, 24)
+        XCTAssertEqual(steps.calculationMode, .discrete)
+        XCTAssertEqual(steps.duration, WalkingCatLayer.cycle, accuracy: 0.001)
         let move = try XCTUnwrap(cat.animation(forKey: "walk") as? CABasicAnimation)
         XCTAssertEqual(move.fromValue as? CGFloat, 100)
         XCTAssertEqual(move.toValue as? CGFloat, 500)
@@ -150,14 +195,13 @@ final class WalkingCatTests: XCTestCase {
             let length = animation.repeatDuration > 0 ? animation.repeatDuration : animation.duration
             XCTAssertEqual(length, 4, accuracy: 0.001, "Every part ends with the walk")
         }
-        let fur = try XCTUnwrap(cat.sublayers?.first?.sublayers?.first)
-        XCTAssertFalse(fur.shouldRasterize, "No bitmap is redrawn for every frame of a walk")
+        XCTAssertEqual(frames.drawn.count, drawn, "Nothing is drawn for a walk: its pictures are there")
 
         // The other way: it turns round.
         cat.walk(from: 500, to: 200, duration: 3)
         XCTAssertEqual(cat.facing, -1)
         XCTAssertEqual(cat.stride, .init(from: 500, to: 200, duration: 3))
-        XCTAssertEqual(cat.walkAnimations.count, 7, "The earlier walk's animations are gone")
+        XCTAssertEqual(cat.walkAnimations.count, 2, "The earlier walk's animations are gone")
 
         cat.halt(at: 320)
         XCTAssertFalse(cat.isWalking)
@@ -165,7 +209,6 @@ final class WalkingCatTests: XCTestCase {
         XCTAssertNil(cat.stride)
         XCTAssertEqual(cat.position.x, 320)
         XCTAssertEqual(cat.pose, .standing, "Stopped, it stands")
-        XCTAssertTrue(fur.shouldRasterize)
 
         // A walk of no length attaches nothing.
         cat.walk(from: 320, to: 320, duration: 0)
@@ -177,34 +220,154 @@ final class WalkingCatTests: XCTestCase {
         XCTAssertEqual(cat.pose, .sitting)
     }
 
-    func testTheWalkingCatsEyesLookAtAPointOnEitherSide() {
-        let cat = WalkingCatLayer()
-        cat.build(width: 200, scale: 1, palette: .charcoal)
+    func testItTurnsRoundWithItsFrontPastTheViewerAndSetsOffWhenItHas() throws {
+        let frames = CatFrameSpy()
+        let cat = WalkingCatLayer(frames: frames)
+        cat.build(width: 200, scale: 2, coat: .ginger)
+        let flip = try XCTUnwrap(cat.sublayers?.first)
+        let figure = try XCTUnwrap(flip.sublayers?.first as? CatFigureLayer)
+        let eyeLayer = try XCTUnwrap(figure.sublayers?.last)
+        let drawn = frames.drawn.count
+        cat.halt(at: 500.3)
+
+        // The way it faces: nothing to turn, and it sets off at once.
+        XCTAssertEqual(cat.walk(from: 500.3, to: 800, duration: 3), 0)
+        XCTAssertTrue(cat.turnAnimations.isEmpty)
+        XCTAssertEqual(cat.animation(forKey: "walk")?.beginTime, 0)
+        cat.halt(at: 500.3)
+
+        // The other way: round to the front in six pictures, and on in the
+        // same pictures mirrored, in the order back.
+        let before = CACurrentMediaTime()
+        let turn = cat.walk(from: 500.3, to: 200, duration: 3)
+        XCTAssertEqual(turn, 11 * WalkingCatLayer.pictureTime, accuracy: 0.0001)
+        XCTAssertEqual(turn, 0.367, accuracy: 0.001)
+        XCTAssertEqual(cat.facing, -1)
+        XCTAssertEqual(cat.turnAnimations.count, 2)
+        let pictures = try XCTUnwrap(cat.turnAnimations.first as? CAKeyframeAnimation)
+        XCTAssertEqual(pictures.keyPath, "contents")
+        XCTAssertEqual(pictures.values?.count, 11)
+        let side = try XCTUnwrap(cat.turnAnimations.last as? CAKeyframeAnimation)
+        XCTAssertEqual(side.keyPath, "transform.scale.x")
+        XCTAssertEqual(side.values as? [CGFloat], [1, -1], "As it faced, then as it faces")
+        let times = try XCTUnwrap(side.keyTimes).map(\.doubleValue)
+        XCTAssertEqual(times.count, 3)
+        XCTAssertEqual(times[1], 6.0 / 11, accuracy: 0.0001, "After the picture with its front to the viewer")
+        for animation in [pictures, side] {
+            XCTAssertEqual(animation.calculationMode, .discrete)
+            XCTAssertEqual(animation.duration, turn, accuracy: 0.0001)
+            XCTAssertEqual(animation.repeatCount, 0)
+            XCTAssertTrue(animation.isRemovedOnCompletion)
+            XCTAssertGreaterThanOrEqual(animation.beginTime, before)
+        }
+        XCTAssertEqual(pictures.beginTime, side.beginTime, "Both change at the same moments")
+        // The pictures of a turn have eyes of their own.
+        let hidden = try XCTUnwrap(eyeLayer.animation(forKey: "play") as? CABasicAnimation)
+        XCTAssertEqual(hidden.keyPath, "opacity")
+        XCTAssertEqual(hidden.toValue as? Int, 0)
+        XCTAssertEqual(hidden.duration, turn, accuracy: 0.0001)
+
+        // The walk waits where the cat stands, on whole pixels, and begins
+        // when the turn is over.
+        let move = try XCTUnwrap(cat.animation(forKey: "walk") as? CABasicAnimation)
+        XCTAssertEqual(move.beginTime, pictures.beginTime + turn, accuracy: 0.0001)
+        XCTAssertEqual(move.fillMode, .backwards)
+        XCTAssertEqual(move.duration, 3)
+        let steps = try XCTUnwrap(cat.walkAnimations.last as? CAKeyframeAnimation)
+        XCTAssertEqual(steps.beginTime, move.beginTime, accuracy: 0.0001)
+        XCTAssertEqual(steps.repeatDuration, 3)
+        let hold = try XCTUnwrap(flip.animation(forKey: "hold") as? CABasicAnimation)
+        XCTAssertEqual(500.3 + (hold.fromValue as? CGFloat ?? 0), 500.5, accuracy: 0.0001)
+        XCTAssertEqual(hold.toValue as? CGFloat, hold.fromValue as? CGFloat)
+        XCTAssertEqual(hold.duration, turn, accuracy: 0.0001)
+        XCTAssertEqual(frames.drawn.count, drawn, "Nothing is drawn for a turn: its pictures are there")
+
+        // Stopped in its turn, it turns on where it stands.
+        cat.halt(at: 500.3)
+        XCTAssertFalse(cat.isWalking)
+        XCTAssertEqual(cat.turnAnimations.count, 2)
+        XCTAssertNil(flip.animation(forKey: "hold"))
+        XCTAssertTrue(cat.isAnimating)
+        // Sitting down ends it: the pictures of a turn are a standing cat's.
+        cat.setPose(.sitting)
+        XCTAssertTrue(cat.turnAnimations.isEmpty)
+        XCTAssertNil(eyeLayer.animation(forKey: "play"))
+        XCTAssertEqual(cat.setFacing(1, animated: true), 0, "A sitting cat faces the other way at once")
+        XCTAssertEqual(cat.facing, 1)
+        XCTAssertTrue(cat.turnAnimations.isEmpty)
+
+        // A cat that turns to look at the viewer leaves out the last
+        // picture, in which its head has turned away again.
+        cat.setPose(.watching)
+        XCTAssertEqual(cat.setFacing(-1, animated: true), 10 * WalkingCatLayer.pictureTime, accuracy: 0.0001)
+        let looking = try XCTUnwrap(cat.turnAnimations.first as? CAKeyframeAnimation)
+        XCTAssertEqual(looking.values?.count, 10)
+        let change = try XCTUnwrap(cat.turnAnimations.last as? CAKeyframeAnimation)
+        XCTAssertEqual(change.values as? [CGFloat], [1, -1])
+        XCTAssertEqual(change.keyTimes?[1].doubleValue ?? 0, 0.6, accuracy: 0.0001)
+
+        // Told to, or facing there already, it does not turn.
+        XCTAssertEqual(cat.setFacing(-1, animated: true), 0)
+        XCTAssertEqual(cat.turnAnimations.count, 2, "The turn goes on")
+        XCTAssertEqual(cat.setFacing(1, animated: false), 0)
+        XCTAssertTrue(cat.turnAnimations.isEmpty)
+        cat.setPose(.standing)
+        cat.setFacing(-1, animated: true)
+        cat.setAsleep(true)
+        XCTAssertTrue(cat.turnAnimations.isEmpty, "A cat that lies down has stopped turning")
+
+        // Without the pictures of a turn it faces the other way at once.
+        let waiting = CatFrameSpy()
+        waiting.isHolding = true
+        let early = WalkingCatLayer(frames: waiting)
+        early.build(width: 200, scale: 2, coat: .ginger)
+        early.setPose(.standing)
+        XCTAssertFalse(early.isReadyToWalk)
+        XCTAssertEqual(early.setFacing(-1, animated: true), 0)
+        XCTAssertEqual(early.facing, -1)
+        XCTAssertTrue(early.turnAnimations.isEmpty)
+    }
+
+    func testTheWalkingCatsEyesLookAtAPointOnEitherSide() throws {
+        let cat = WalkingCatLayer(frames: CatFrameSpy())
+        cat.build(width: 200, scale: 1, coat: .charcoal)
         cat.halt(at: 400)
         XCTAssertEqual(cat.pupilOffsets, [.zero, .zero])
+        XCTAssertEqual(cat.reach.width, 3.4, accuracy: 0.01, "At 200 points long")
+        XCTAssertEqual(cat.reach.height, 3.06, accuracy: 0.01)
+        let figure = try XCTUnwrap(cat.sublayers?.first?.sublayers?.first as? CatFigureLayer)
 
-        // The whole reach of an eye of this size: 9.5 head units of 0.42 points.
         cat.look(at: CGPoint(x: 9000, y: 120), from: 400)
         for offset in cat.pupilOffsets {
-            XCTAssertEqual(offset.width, 9.5 * 0.42, accuracy: 0.01)
+            XCTAssertEqual(offset.width, cat.reach.width, accuracy: 0.01, "The whole reach")
         }
+        XCTAssertEqual(figure.shownEyes?.pose, .sit, "The eyes of the pose it is in")
+        XCTAssertEqual(figure.shownEyes?.eyes?.left.x, 12)
         cat.look(at: CGPoint(x: -9000, y: 120), from: 400)
-        XCTAssertLessThan(cat.pupilOffsets[0].width, -3.9)
+        XCTAssertEqual(cat.pupilOffsets[0].width, -cat.reach.width, accuracy: 0.01)
         cat.look(at: CGPoint(x: 400, y: 5000), from: 400)
         XCTAssertGreaterThan(cat.pupilOffsets[0].height, 2)
 
         // Facing left the figure is mirrored, and so is what it is told.
         cat.setFacing(-1, animated: false)
         cat.look(at: CGPoint(x: -9000, y: 120), from: 400)
-        XCTAssertGreaterThan(cat.pupilOffsets[0].width, 3.9, "A point on the left is ahead of it now")
+        XCTAssertEqual(cat.pupilOffsets[0].width, cat.reach.width, accuracy: 0.01,
+                       "A point on the left is ahead of it now")
+
+        // On a walk the head is held as a standing cat holds it: the eyes
+        // go on looking, with the standing cat's pictures.
+        cat.walk(from: 400, to: 900, duration: 5)
+        cat.look(at: CGPoint(x: 9000, y: 120), from: 400)
+        XCTAssertEqual(figure.shownEyes?.pose, .stand)
+        XCTAssertEqual(figure.shownEyes?.eyes?.left.x, 12)
 
         cat.look(at: nil, from: 400)
         XCTAssertEqual(cat.pupilOffsets, [.zero, .zero])
     }
 
     func testAsleepTheWalkingCatSitsWithClosedEyes() {
-        let cat = WalkingCatLayer()
-        cat.build(width: 200, scale: 1, palette: .gray)
+        let cat = WalkingCatLayer(frames: CatFrameSpy())
+        cat.build(width: 200, scale: 1, coat: .gray)
         cat.walk(from: 100, to: 700, duration: 6)
         cat.blink()
         XCTAssertTrue(cat.eyesAreOpen)
@@ -217,7 +380,7 @@ final class WalkingCatTests: XCTestCase {
         XCTAssertFalse(cat.isAnimating)
 
         // A new size keeps it asleep.
-        cat.build(width: 240, scale: 2, palette: .gray)
+        cat.build(width: 240, scale: 2, coat: .gray)
         XCTAssertFalse(cat.eyesAreOpen)
         cat.setAsleep(false)
         XCTAssertTrue(cat.eyesAreOpen)
@@ -259,6 +422,75 @@ final class WalkingCatTests: XCTestCase {
         stage.time.now += 10
         XCTAssertEqual(stage.walker.currentX, 87 + pace * 10, accuracy: 0.001)
         XCTAssertEqual(stage.timers.intervals.count, 2)
+    }
+
+    func testItWaitsForThePicturesOfItsWalk() {
+        let frames = CatFrameSpy()
+        frames.isHolding = true
+        let stage = makeWalker(frames: frames)
+        XCTAssertFalse(stage.cat.isReadyToWalk)
+        stage.walker.wake(range: range, pointer: far, reducesMotion: false)
+        stage.timers.fire()
+        XCTAssertEqual(stage.walker.activity, .sitting, "A cat that set off now would glide along standing")
+        XCTAssertFalse(stage.cat.isWalking)
+        XCTAssertEqual(stage.timers.pendingIntervals, [CompanionWalker.pictureWait])
+        stage.timers.fire()
+        XCTAssertEqual(stage.timers.pendingIntervals, [CompanionWalker.pictureWait], "It asks again")
+
+        frames.isHolding = false
+        frames.release()
+        XCTAssertTrue(stage.cat.isReadyToWalk)
+        stage.timers.fire()
+        XCTAssertEqual(stage.walker.activity, .walking)
+        XCTAssertEqual(stage.cat.walkAnimations.count, 2)
+
+        // A cat that is hidden or asleep does not go on asking.
+        let hidden = makeWalker(frames: frames)
+        frames.isHolding = true
+        hidden.cat.build(width: length, scale: 2, coat: .gray)
+        hidden.walker.wake(range: range, pointer: far, reducesMotion: false)
+        hidden.timers.fire()
+        XCTAssertEqual(hidden.timers.pendingCount, 1)
+        hidden.walker.rest(range: range)
+        XCTAssertEqual(hidden.timers.pendingCount, 0)
+    }
+
+    func testAWalkThatBeginsWithATurnEndsThatMuchLater() {
+        let stage = makeWalker()
+        stage.dice.chance = 1
+        stage.walker.wake(range: range, pointer: far, reducesMotion: false)
+        stage.timers.fire()
+        // The first walk goes the way the cat faces.
+        let first = stage.cat.stride?.duration ?? 0
+        XCTAssertTrue(stage.cat.turnAnimations.isEmpty)
+        XCTAssertEqual(stage.timers.pendingIntervals[0], first, accuracy: 0.001)
+        stage.time.now += first
+        stage.timers.fire()
+        XCTAssertEqual(stage.walker.activity, .pausing)
+        XCTAssertTrue(stage.cat.turnAnimations.isEmpty, "It turns when it walks on, not before")
+
+        // The walk back: it turns round where it stands, then sets off.
+        stage.timers.fire()
+        let turn = 11 * WalkingCatLayer.pictureTime
+        let back = stage.cat.stride?.duration ?? 0
+        XCTAssertEqual(stage.walker.activity, .walking)
+        XCTAssertEqual(stage.cat.facing, -1)
+        XCTAssertEqual(stage.cat.turnAnimations.count, 2)
+        XCTAssertEqual(stage.timers.pendingIntervals.count, 1, "One timer, for the end of the walk")
+        XCTAssertEqual(stage.timers.pendingIntervals[0], turn + back, accuracy: 0.001)
+        stage.time.now += turn / 2
+        XCTAssertEqual(stage.walker.currentX, 1833, accuracy: 0.001, "In its turn it is where it stood")
+        stage.time.now += turn / 2 + 4
+        XCTAssertEqual(stage.walker.currentX, 1833 - pace * 4, accuracy: 0.001)
+        stage.time.now += back - 4
+        stage.timers.fire()
+        XCTAssertEqual(stage.cat.position.x, 87)
+        XCTAssertEqual(stage.walker.activity, .pausing)
+
+        // A cat stands longer between two walks than a turn takes: no walk
+        // begins in the middle of one.
+        XCTAssertGreaterThan(CompanionWalkRules.pauseTime.lowerBound, turn)
+        XCTAssertGreaterThan(CompanionWalkRules.watchTime.lowerBound, turn)
     }
 
     func testItTurnsAtTheEndsAndNeverLeavesItsRange() {
@@ -338,7 +570,7 @@ final class WalkingCatTests: XCTestCase {
         XCTAssertEqual(stage.walker.activity, .watching)
         XCTAssertFalse(stage.cat.isWalking)
         XCTAssertEqual(stage.cat.position.x, here, accuracy: 0.001, "It stops where it was")
-        XCTAssertEqual(stage.cat.pose, .standing)
+        XCTAssertEqual(stage.cat.pose, .watching, "It turns its head to the viewer")
         XCTAssertEqual(stage.cat.facing, 1)
         XCTAssertEqual(stage.timers.pendingIntervals, [5], "The walk's timer is replaced")
         XCTAssertLessThan(stage.cat.pupilOffsets[0].height, 0, "It looks down at the pointer")
@@ -353,6 +585,7 @@ final class WalkingCatTests: XCTestCase {
         // The pointer leaves: a moment later it walks on.
         stage.walker.pointerMoved(to: far)
         XCTAssertEqual(stage.walker.activity, .pausing)
+        XCTAssertEqual(stage.cat.pose, .standing, "It looks where it goes again")
         XCTAssertEqual(stage.timers.pendingIntervals, [0.6])
         let armed = stage.timers.intervals.count
         stage.walker.pointerMoved(to: CGPoint(x: 1700, y: 950))
@@ -407,7 +640,7 @@ final class WalkingCatTests: XCTestCase {
         XCTAssertEqual(beside.walker.activity, .sitting)
         beside.timers.fire()
         XCTAssertEqual(beside.walker.activity, .watching)
-        XCTAssertEqual(beside.cat.pose, .standing)
+        XCTAssertEqual(beside.cat.pose, .watching)
         XCTAssertFalse(beside.cat.isWalking)
     }
 
@@ -553,7 +786,7 @@ final class WalkingCatTests: XCTestCase {
         let stage = walking()
         stage.time.now += 10
         // Another display scale: the drawing is made again and the walk's animations end.
-        stage.cat.build(width: length, scale: 2, palette: .charcoal)
+        stage.cat.build(width: length, scale: 2, coat: .charcoal)
         XCTAssertFalse(stage.cat.isWalking)
         stage.walker.wake(range: range, pointer: far, reducesMotion: false)
         XCTAssertEqual(stage.walker.activity, .sitting)
@@ -605,7 +838,7 @@ final class WalkingCatTests: XCTestCase {
             $0.coat = .cream
         }
         XCTAssertEqual(first.walker.width, 109)
-        XCTAssertEqual(first.walker.palette, .cream)
+        XCTAssertEqual(first.walker.coat, .cream)
         XCTAssertEqual(first.walker.position.x, place)
 
         companion.settings.update { $0.character = .peekingCat }
@@ -694,7 +927,7 @@ final class WalkingCatTests: XCTestCase {
         XCTAssertFalse(view.walker.isWalking)
         XCTAssertTrue(view.walker.isAsleep)
         XCTAssertEqual(view.walker.pose, .sitting)
-        XCTAssertEqual(view.walker.position.x, 87 + 155 * 0.45 * 4, accuracy: 0.001)
+        XCTAssertEqual(view.walker.position.x, 87 + pace * 4, accuracy: 0.001)
         XCTAssertEqual(companion.coordinator.walker(for: 1)?.activity, .resting)
 
         // One display plays again: its cat wakes, the other sleeps on.
@@ -779,7 +1012,7 @@ final class WalkingCatTests: XCTestCase {
         companion.coordinator.update(playing([1]))
         companion.timers.fire(armedWith: 0.6...0.6)
         let walker = try XCTUnwrap(companion.coordinator.walker(for: 1))
-        companion.time.now += 20
+        companion.time.now += 26
         XCTAssertGreaterThan(walker.currentX, 1280)
 
         // A lower resolution: the display is 1280 points wide now.
@@ -807,9 +1040,9 @@ final class WalkingCatTests: XCTestCase {
     /// A cat of `length` with a walker whose timers, time and randomness
     /// the test holds. The cat starts at the low end of its range. With
     /// `drawn`, the test also says where the screen shows a walking cat.
-    private func makeWalker(drawn: DrawnPlace? = nil) -> Stage {
-        let cat = WalkingCatLayer()
-        cat.build(width: length, scale: 1, palette: .charcoal)
+    private func makeWalker(drawn: DrawnPlace? = nil, frames: CatFrameSpy = CatFrameSpy()) -> Stage {
+        let cat = WalkingCatLayer(frames: frames)
+        cat.build(width: length, scale: 1, coat: .charcoal)
         let timers = CompanionTimers(), time = WalkTime(), dice = Dice()
         let walker = CompanionWalker(cat: cat, schedule: timers.schedule, now: { time.now }, random: dice.roll,
                                      drawnX: drawn.map { place in { place.x } })
@@ -862,7 +1095,7 @@ final class WalkingCatTests: XCTestCase {
         let coordinator = DesktopCompanionCoordinator(settings: settings, pointer: pointer, schedule: timers.schedule,
                                                       geometry: { screens.geometry[$0] },
                                                       reducesMotion: { screens.reducesMotion },
-                                                      random: dice.roll, now: { time.now })
+                                                      random: dice.roll, now: { time.now }, frames: CatFrameSpy())
         for id in [1, 2] as [CGDirectDisplayID] {
             let size = screens.geometry[id]?.frame.size ?? NSSize(width: 800, height: 600)
             _ = coordinator.makeView(for: id, frame: NSRect(origin: .zero, size: size))
