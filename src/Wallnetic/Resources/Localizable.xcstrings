@@ -1445,6 +1445,34 @@
         }
       }
     },
+    "A cat walks along the bottom edge of every display that shows a live wallpaper. It stops to look at the pointer, sits down now and then, and sleeps while playback is paused. It stays below desktop icons, windows and the Dock.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Eine Katze läuft am unteren Rand jedes Displays entlang, das einen Live-Hintergrund zeigt. Sie bleibt stehen, um den Zeiger anzusehen, setzt sich ab und zu hin und schläft, während die Wiedergabe pausiert ist. Sie bleibt unter den Schreibtischsymbolen, den Fenstern und dem Dock."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Un chat se promène le long du bord inférieur de chaque écran qui affiche un fond d’écran animé. Il s’arrête pour regarder le pointeur, s’assoit de temps en temps et dort lorsque la lecture est en pause. Il reste sous les icônes du bureau, les fenêtres et le Dock."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ライブ壁紙を表示しているすべてのディスプレイの下端に沿って、猫が歩きます。立ち止まってポインタを見たり、ときどき座ったりし、再生が一時停止している間は眠ります。デスクトップアイコン、ウインドウ、Dockの背面に表示されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "一只猫会沿着每台显示动态壁纸的显示器底边走动。它会停下来看指针，时不时坐下，播放暂停时会睡觉。它位于桌面图标、窗口和程序坞下方。"
+          }
+        }
+      }
+    },
     "A downloaded file was changed or replaced. It has been kept in your library.": {
       "localizations": {
         "de": {
@@ -4981,6 +5009,34 @@
           "stringUnit": {
             "state": "needs_review",
             "value": "紧凑 · H.264 · 720p · 最高 15 fps"
+          }
+        }
+      }
+    },
+    "Companion": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Begleiter"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Compagnon"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "コンパニオン"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "伙伴"
           }
         }
       }
@@ -13600,6 +13656,34 @@
         }
       }
     },
+    "Peeking Cat": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Spähende Katze"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Chat guetteur"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "のぞき猫"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "探头猫"
+          }
+        }
+      }
+    },
     "Per-monitor mode and tracking.": {
       "localizations": {
         "de": {
@@ -21772,6 +21856,34 @@
           "stringUnit": {
             "state": "needs_review",
             "value": "正在等待视频"
+          }
+        }
+      }
+    },
+    "Walking Cat": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Laufende Katze"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Chat promeneur"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "歩く猫"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "散步猫"
           }
         }
       }

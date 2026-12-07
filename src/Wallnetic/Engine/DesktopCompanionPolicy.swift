@@ -76,3 +76,85 @@ enum CompanionGaze {
         return CGSize(width: dx / distance * reach.width * amount, height: dy / distance * reach.height * amount)
     }
 }
+
+/// Where and when a walking companion goes (#371). Pure rules: the walker
+/// supplies the time, the pointer and the randomness.
+enum CompanionWalkRules {
+    /// A walking cat's length as a share of the peeking cat's width for the
+    /// same size setting: it shows its whole body.
+    static let lengthFraction: CGFloat = 0.8
+    /// Half of the room a cat needs around its middle, in cat lengths: its
+    /// tail and its whiskers reach a little past half its length.
+    static let halfRoom: CGFloat = 0.56
+    /// The shortest walk, in cat lengths.
+    static let minimumStride: CGFloat = 1
+    /// The cat stops to look when the pointer is nearer to its middle than
+    /// the first number of cat lengths, and walks on when it is farther than
+    /// the second. The gap keeps it from starting and stopping at the border.
+    static let pointerDistance: (near: CGFloat, far: CGFloat) = (0.9, 1.3)
+    /// How often a walk ends with the cat sitting down.
+    static let sitChance = 0.35
+    /// Seconds the cat sits before it walks on.
+    static let sitTime: ClosedRange<TimeInterval> = 4...9
+    /// Seconds the cat looks at a pointer that stays near, before it loses
+    /// interest.
+    static let watchTime: ClosedRange<TimeInterval> = 5...10
+    /// Seconds between waking, or the pointer leaving, and walking on.
+    static let pauseTime: ClosedRange<TimeInterval> = 0.6...1.6
+
+    /// Where the middle of the cat can be along the bottom of its window:
+    /// inside the visible width, so beside a Dock at the side and never past
+    /// the display's edge. On a display too narrow to walk on, one point.
+    static func range(length: CGFloat, visible: CGRect) -> ClosedRange<CGFloat> {
+        let room = (length * halfRoom).rounded(.up)
+        let lower = visible.minX + room, upper = visible.maxX - room
+        guard lower < upper else { return visible.midX...visible.midX }
+        return lower...upper
+    }
+
+    /// Where the next walk from `x` ends: at `pick`, a point chosen in the
+    /// range, or at the range's farther end when `pick` is too near to be a
+    /// walk. Nil when the range has no room for a walk.
+    static func target(from x: CGFloat, in range: ClosedRange<CGFloat>, length: CGFloat, pick: CGFloat) -> CGFloat? {
+        let stride = minimumStride * length
+        guard range.upperBound - range.lowerBound >= stride else { return nil }
+        let pick = min(max(pick, range.lowerBound), range.upperBound)
+        if abs(pick - x) >= stride { return pick }
+        return x - range.lowerBound > range.upperBound - x ? range.lowerBound : range.upperBound
+    }
+
+    /// Seconds a walk takes at the cat's pace.
+    static func duration(from: CGFloat, to: CGFloat, length: CGFloat, speed: CGFloat) -> TimeInterval {
+        guard length > 0, speed > 0 else { return 0 }
+        return TimeInterval(abs(to - from) / (length * speed))
+    }
+
+    /// Where a walk at an even pace is after `elapsed` seconds.
+    static func position(from: CGFloat, to: CGFloat, duration: TimeInterval, elapsed: TimeInterval) -> CGFloat {
+        guard duration > 0 else { return to }
+        return from + (to - from) * CGFloat(min(1, max(0, elapsed / duration)))
+    }
+
+    /// How far a point is from the middle of a cat that stands at `x` on
+    /// `ground`, with its middle `height` above the ground.
+    static func distance(from point: CGPoint, toCatAt x: CGFloat, ground: CGFloat, height: CGFloat) -> CGFloat {
+        let dx = point.x - x, dy = point.y - (ground + height)
+        return (dx * dx + dy * dy).squareRoot()
+    }
+
+    /// Where a walk from `x` toward `target` stops for a pointer that lies
+    /// in its way: the first point from which the pointer is near. Nil when
+    /// the walk passes the pointer at a distance, or leads away from it.
+    static func stop(for pointer: CGPoint, from x: CGFloat, to target: CGFloat, ground: CGFloat, height: CGFloat,
+                     length: CGFloat) -> CGFloat? {
+        let near = pointerDistance.near * length
+        let dy = pointer.y - (ground + height)
+        guard abs(dy) < near, target != x else { return nil }
+        // A little inside the border, so that the cat is near when it arrives.
+        let reach = (near * near - dy * dy).squareRoot() * 0.85
+        let direction: CGFloat = target > x ? 1 : -1
+        let stop = pointer.x - direction * reach
+        guard (stop - x) * direction > 0, (target - stop) * direction > 0 else { return nil }
+        return stop
+    }
+}

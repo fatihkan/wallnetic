@@ -8,6 +8,21 @@ final class DesktopCompanionSettings: ObservableObject {
     static let shared = DesktopCompanionSettings()
     static let storageKey = "desktopCompanion.v1"
 
+    enum Character: String, Codable, CaseIterable, Identifiable {
+        /// Looks over the bottom edge, in one place (#370).
+        case peekingCat
+        /// Walks along the bottom of the display (#371).
+        case walkingCat
+
+        var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .peekingCat: return String(localized: "Peeking Cat")
+            case .walkingCat: return String(localized: "Walking Cat")
+            }
+        }
+    }
+
     enum Position: String, Codable, CaseIterable, Identifiable {
         case bottomLeading, bottomCenter, bottomTrailing
 
@@ -60,6 +75,9 @@ final class DesktopCompanionSettings: ObservableObject {
     /// first desktop icons leave free on most desktops.
     struct Preferences: Codable, Equatable {
         var isEnabled = false
+        var character: Character = .peekingCat
+        /// Where the peeking cat looks over the edge. The walking cat has
+        /// the whole edge.
         var position: Position = .bottomTrailing
         var size: Size = .medium
         var coat: Coat = .charcoal
@@ -75,6 +93,7 @@ final class DesktopCompanionSettings: ObservableObject {
             }
             let defaults = Preferences()
             isEnabled = value(.isEnabled, defaults.isEnabled)
+            character = value(.character, defaults.character)
             position = value(.position, defaults.position)
             size = value(.size, defaults.size)
             coat = value(.coat, defaults.coat)
