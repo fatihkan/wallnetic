@@ -30,7 +30,6 @@ enum MLWDecryptor {
         case decryptionFailed
         case fileTooSmall
         case invalidBlockSize
-        case noMLWInArchive
 
         var errorDescription: String? {
             switch self {
@@ -42,7 +41,6 @@ enum MLWDecryptor {
             case .decryptionFailed: return String(localized: "AES-GCM decryption failed")
             case .fileTooSmall: return String(localized: "MLW file is too small")
             case .invalidBlockSize: return String(localized: "MLW block extends beyond the file or has an invalid size")
-            case .noMLWInArchive: return String(localized: "No .mlw file found in ZIP archive")
             }
         }
     }
@@ -118,34 +116,6 @@ enum MLWDecryptor {
         }
     }
 
-    /// Decrypt an MLW file at the given path and write MP4 to output path
-    @discardableResult
-    static func decrypt(fileAt input: URL, to output: URL) throws -> URL {
-        let data = try Data(contentsOf: input)
-        let mp4 = try decrypt(data: data)
-        try mp4.write(to: output)
-        Log.mlw.info("Decrypted \(mp4.count) bytes → \(output.lastPathComponent, privacy: .public)")
-        return output
-    }
-
-    /// Extract .mlw from a ZIP archive and decrypt to MP4 data
-    static func decryptFromZIP(data zipData: Data) throws -> Data {
-        guard let mlwData = ZIPReader.extractFirst(matching: ".mlw", from: zipData) else {
-            throw MLWError.noMLWInArchive
-        }
-        return try decrypt(data: mlwData)
-    }
-
-    /// Extract .mlw from a ZIP file, decrypt, and write MP4
-    @discardableResult
-    static func decryptFromZIP(fileAt zipURL: URL, to output: URL) throws -> URL {
-        let zipData = try Data(contentsOf: zipURL)
-        let mp4 = try decryptFromZIP(data: zipData)
-        try mp4.write(to: output)
-        Log.mlw.info("ZIP → MLW → MP4: \(mp4.count) bytes → \(output.lastPathComponent, privacy: .public)")
-        return output
-    }
-
     /// Check if a URL points to a potential MLW zip download (from mylivewallpapers.com)
     static func isMLWSource(url: URL) -> Bool {
         let host = url.host?.lowercased() ?? ""
@@ -163,18 +133,100 @@ enum ZIPReader {
     // declared size without a limit (the ZIP field can request nearly 4 GiB).
     static let maximumExtractedSize = 512 * 1024 * 1024
 
+    private static let centralFileHeaderSig: UInt32 = 0x02014b50
+    private static let endOfCentralDirectorySig: UInt32 = 0x06054b50
+
+    /// A file in an archive. Its name is data from the archive: compare it,
+    /// never use it as a path.
+    struct Entry: Equatable {
+        let name: String
+        let method: UInt16
+        let compressedSize: Int
+        let uncompressedSize: Int
+        /// Where the entry's local file header starts.
+        let headerOffset: Int
+    }
+
+    /// The files of an archive, in its order. Read from the central
+    /// directory, which always holds the sizes; an archive written as a
+    /// stream leaves them out of its local headers. Data without a central
+    /// directory is read header by header.
+    static func entries(in data: Data) -> [Entry] {
+        let data = Data(data)
+        // Bytes that only look like an end record give no entries.
+        if let entries = centralDirectoryEntries(in: data), !entries.isEmpty { return entries }
+        return localHeaderEntries(in: data)
+    }
+
+    /// The contents of one entry; nil when it is empty, larger than
+    /// `maximumExtractedSize`, damaged or packed in an unsupported way.
+    static func extract(_ entry: Entry, from data: Data) -> Data? {
+        let data = Data(data)
+        let offset = entry.headerOffset
+        guard offset >= 0, offset + 30 <= data.count, data.uint32LE(at: offset) == localFileHeaderSig else { return nil }
+        // The name and extra field of the local header can differ in length
+        // from those of the central directory.
+        let dataStart = offset + 30 + Int(data.uint16LE(at: offset + 26)) + Int(data.uint16LE(at: offset + 28))
+        guard entry.uncompressedSize > 0, entry.uncompressedSize <= maximumExtractedSize,
+              entry.compressedSize > 0, entry.compressedSize <= maximumExtractedSize,
+              dataStart + entry.compressedSize <= data.count else { return nil }
+        let fileData = data[dataStart..<dataStart + entry.compressedSize]
+        switch entry.method {
+        case 0:
+            // Stored (no compression)
+            return entry.compressedSize == entry.uncompressedSize ? Data(fileData) : nil
+        case 8:
+            // Deflate — use zlib to decompress
+            return inflate(Data(fileData), expectedSize: entry.uncompressedSize)
+        default:
+            return nil
+        }
+    }
+
     /// Extract the first file whose name ends with the given suffix
     static func extractFirst(matching suffix: String, from data: Data) -> Data? {
         let data = Data(data)
+        let suffix = suffix.lowercased()
+        guard let entry = entries(in: data).first(where: { $0.name.lowercased().hasSuffix(suffix) }) else { return nil }
+        return extract(entry, from: data)
+    }
+
+    private static func centralDirectoryEntries(in data: Data) -> [Entry]? {
+        // The end record is 22 bytes plus a comment of at most 65,535.
+        guard data.count >= 22 else { return nil }
+        let lowest = max(0, data.count - 22 - 65_535)
+        var end = data.count - 22
+        while end >= lowest, data.uint32LE(at: end) != endOfCentralDirectorySig { end -= 1 }
+        guard end >= lowest else { return nil }
+
+        let count = Int(data.uint16LE(at: end + 10))
+        var offset = Int(data.uint32LE(at: end + 16))
+        var entries: [Entry] = []
+        for _ in 0..<count {
+            guard offset + 46 <= data.count, data.uint32LE(at: offset) == centralFileHeaderSig else { return nil }
+            let nameLength = Int(data.uint16LE(at: offset + 28))
+            let nameEnd = offset + 46 + nameLength
+            guard nameEnd <= data.count else { return nil }
+            entries.append(Entry(name: String(data: data[offset + 46..<nameEnd], encoding: .utf8) ?? "",
+                                 method: data.uint16LE(at: offset + 10),
+                                 compressedSize: Int(data.uint32LE(at: offset + 20)),
+                                 uncompressedSize: Int(data.uint32LE(at: offset + 24)),
+                                 headerOffset: Int(data.uint32LE(at: offset + 42))))
+            offset = nameEnd + Int(data.uint16LE(at: offset + 30)) + Int(data.uint16LE(at: offset + 32))
+        }
+        return entries
+    }
+
+    private static func localHeaderEntries(in data: Data) -> [Entry] {
+        var entries: [Entry] = []
         var offset = 0
 
         while offset + 30 <= data.count {
             let sig = data.uint32LE(at: offset)
             guard sig == localFileHeaderSig else { break }
 
-            let compressionMethod = data.uint16LE(at: offset + 8)
+            let flags = data.uint16LE(at: offset + 6)
             let compressedSize = Int(data.uint32LE(at: offset + 18))
-            let uncompressedSize = Int(data.uint32LE(at: offset + 22))
             let nameLength = Int(data.uint16LE(at: offset + 26))
             let extraLength = Int(data.uint16LE(at: offset + 28))
 
@@ -182,30 +234,17 @@ enum ZIPReader {
             let nameEnd = nameStart + nameLength
             guard nameEnd <= data.count else { break }
 
-            let fileName = String(data: data[nameStart..<nameEnd], encoding: .utf8) ?? ""
             let dataStart = nameEnd + extraLength
-
             guard dataStart + compressedSize <= data.count else { break }
 
-            if fileName.lowercased().hasSuffix(suffix.lowercased()) {
-                guard uncompressedSize > 0, uncompressedSize <= maximumExtractedSize,
-                      compressedSize > 0, compressedSize <= maximumExtractedSize else { return nil }
-                let fileData = data[dataStart..<dataStart + compressedSize]
-
-                if compressionMethod == 0 {
-                    guard compressedSize == uncompressedSize else { return nil }
-                    // Stored (no compression)
-                    return Data(fileData)
-                } else if compressionMethod == 8 {
-                    // Deflate — use zlib to decompress
-                    return inflate(Data(fileData), expectedSize: uncompressedSize)
-                }
-            }
-
+            entries.append(Entry(name: String(data: data[nameStart..<nameEnd], encoding: .utf8) ?? "",
+                                 method: data.uint16LE(at: offset + 8),
+                                 compressedSize: compressedSize,
+                                 uncompressedSize: Int(data.uint32LE(at: offset + 22)),
+                                 headerOffset: offset))
             offset = dataStart + compressedSize
 
             // Skip optional data descriptor (if bit 3 of general purpose flag is set)
-            let flags = data.uint16LE(at: offset - compressedSize - nameLength - extraLength - 30 + 6)
             if flags & 0x0008 != 0 {
                 // Data descriptor: may have optional signature + crc32 + sizes
                 if offset + 4 <= data.count && data.uint32LE(at: offset) == 0x08074b50 {
@@ -215,7 +254,7 @@ enum ZIPReader {
                 }
             }
         }
-        return nil
+        return entries
     }
 
     /// Inflate (decompress) deflate-compressed data using raw deflate (no zlib header)

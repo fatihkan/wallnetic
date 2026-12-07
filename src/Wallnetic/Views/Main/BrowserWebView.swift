@@ -250,11 +250,11 @@ struct WebViewWrapper: NSViewRepresentable {
             DownloadManager.shared.updateProgress(id: info.trackingID, progress: 1.0)
             Log.browser.info("WKDownload complete: \(info.name, privacy: .public)")
 
-            // Process: ZIP → MLW → MP4 → import
+            // The download itself, or the video a ZIP or .mlw file holds.
             let trackingID = info.trackingID
             Task {
                 do {
-                    let importURL = try processDownloadedFile(at: info.dest, name: info.name)
+                    let importURL = try DownloadedFile.importableVideo(at: info.dest)
                     _ = try await WallpaperManager.shared.importVideo(from: importURL, displayName: info.name)
                     try? FileManager.default.removeItem(at: importURL)
                     if importURL != info.dest {
@@ -268,7 +268,7 @@ struct WebViewWrapper: NSViewRepresentable {
                     Log.browser.error("Import failed for \(info.name, privacy: .public): \(error.localizedDescription, privacy: .public)")
                     await MainActor.run {
                         DownloadManager.shared.failDownload(id: trackingID)
-                        ErrorReporter.shared.report(error, context: "Could not import \(info.name)")
+                        ErrorReporter.shared.report(error, context: String(localized: "Could not import \(info.name)"))
                     }
                 }
             }
@@ -282,39 +282,6 @@ struct WebViewWrapper: NSViewRepresentable {
                 DownloadManager.shared.failDownload(id: info.trackingID)
             }
             Log.browser.error("WKDownload failed: \(info?.name ?? "?", privacy: .public) – \(error.localizedDescription, privacy: .public)")
-        }
-
-        /// Process a downloaded file — detect format and decrypt if needed
-        private func processDownloadedFile(at localURL: URL, name: String) throws -> URL {
-            // Check file magic bytes to determine type
-            let handle = try FileHandle(forReadingFrom: localURL)
-            defer { try? handle.close() }
-            let header = handle.readData(ofLength: 16)
-
-            // ZIP file → extract .mlw → decrypt
-            if header.count >= 4 && header[0] == 0x50 && header[1] == 0x4b
-                && header[2] == 0x03 && header[3] == 0x04 {
-                Log.browser.info("Processing ZIP for MLW: \(name, privacy: .public)")
-                let mp4URL = FileManager.default.temporaryDirectory
-                    .appendingPathComponent(UUID().uuidString)
-                    .appendingPathExtension("mp4")
-                try MLWDecryptor.decryptFromZIP(fileAt: localURL, to: mp4URL)
-                return mp4URL
-            }
-
-            // MLW file → decrypt directly
-            if header.count >= 9 && (header.starts(with: Data("MLW.VIDEO".utf8))
-                || header.starts(with: Data("MLW.DEPTH".utf8))) {
-                Log.browser.info("Processing MLW: \(name, privacy: .public)")
-                let mp4URL = FileManager.default.temporaryDirectory
-                    .appendingPathComponent(UUID().uuidString)
-                    .appendingPathExtension("mp4")
-                try MLWDecryptor.decrypt(fileAt: localURL, to: mp4URL)
-                return mp4URL
-            }
-
-            // Already a video file
-            return localURL
         }
     }
 }
