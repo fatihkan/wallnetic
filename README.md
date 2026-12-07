@@ -155,9 +155,10 @@ later.
 - [Desktop clock](docs/DESKTOP_CLOCK.md): an optional clock and date on
   each display's wallpaper, below desktop icons, in English with your region's
   date and time format
-- [Desktop companion](docs/DESKTOP_COMPANIONS.md): an optional cat that looks
-  over the bottom edge of each display's wallpaper and follows the pointer
-  with its eyes, with no extra permission
+- [Desktop companion](docs/DESKTOP_COMPANIONS.md): an optional cat on each
+  display's wallpaper, with no extra permission. One looks over the bottom
+  edge and follows the pointer with its eyes; the other walks along it, stops
+  to look at the pointer and sits down now and then
 
 ### Daily Schedule
 - [Daily wallpaper schedule](docs/WALLPAPER_SCHEDULE.md) on a timeline in Settings > Schedule,

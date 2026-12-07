@@ -608,8 +608,8 @@ final class DesktopCompanionTests: XCTestCase {
 
     private struct Companion {
         let settings: DesktopCompanionSettings
-        let pointer: PointerSpy
-        let timers: ManualTimers
+        let pointer: CompanionPointerSpy
+        let timers: CompanionTimers
         let screens: CompanionScreens
         let coordinator: DesktopCompanionCoordinator
 
@@ -630,7 +630,7 @@ final class DesktopCompanionTests: XCTestCase {
     private func makeCompanion(enabled: Bool = true, displays: [CGDirectDisplayID] = [1, 2]) -> Companion {
         let settings = DesktopCompanionSettings(defaults: defaults)
         settings.update { $0.isEnabled = enabled }
-        let pointer = PointerSpy(), timers = ManualTimers(), screens = CompanionScreens()
+        let pointer = CompanionPointerSpy(), timers = CompanionTimers(), screens = CompanionScreens()
         screens.geometry = [
             1: .init(frame: CGRect(x: 0, y: 0, width: 1920, height: 1080),
                      visibleFrame: CGRect(x: 0, y: 80, width: 1920, height: 970), scale: 1),
@@ -653,8 +653,8 @@ final class DesktopCompanionTests: XCTestCase {
     }
 }
 
-/// A pointer a test moves.
-private final class PointerSpy: CompanionPointerSource {
+/// A pointer a test moves. Shared with `WalkingCatTests`.
+final class CompanionPointerSpy: CompanionPointerSource {
     var onMove: ((CGPoint) -> Void)?
     var location = CGPoint.zero
     private(set) var isRunning = false
@@ -679,33 +679,50 @@ private final class PointerSpy: CompanionPointerSource {
     }
 }
 
-/// Timers that fire only when a test says so.
-private final class ManualTimers {
+/// Timers that fire only when a test says so. Shared with `WalkingCatTests`.
+final class CompanionTimers {
+    /// Every interval a timer was armed with, in order.
     private(set) var intervals: [TimeInterval] = []
-    private var pending: [Int: () -> Void] = [:]
+    private var pending: [Int: (interval: TimeInterval, action: () -> Void)] = [:]
     private var nextID = 0
 
     var pendingCount: Int { pending.count }
+    /// The intervals of the timers that are armed now, in the order they were armed.
+    var pendingIntervals: [TimeInterval] { pending.sorted { $0.key < $1.key }.map(\.value.interval) }
 
     var schedule: DesktopCompanionCoordinator.Schedule {
         { interval, action in
             let id = self.nextID
             self.nextID += 1
             self.intervals.append(interval)
-            self.pending[id] = action
+            self.pending[id] = (interval, action)
             return { self.pending[id] = nil }
         }
     }
 
-    func fire() {
-        guard let entry = pending.min(by: { $0.key < $1.key }) else { return XCTFail("No timer is armed") }
+    /// Fires the timer that was armed first.
+    func fire(file: StaticString = #filePath, line: UInt = #line) {
+        guard let entry = pending.min(by: { $0.key < $1.key }) else {
+            return XCTFail("No timer is armed", file: file, line: line)
+        }
         pending[entry.key] = nil
-        entry.value()
+        entry.value.action()
+    }
+
+    /// Fires the timers armed with one of `intervals`, in the order they were armed.
+    func fire(armedWith intervals: ClosedRange<TimeInterval>, file: StaticString = #filePath, line: UInt = #line) {
+        let entries = pending.filter { intervals.contains($0.value.interval) }.sorted { $0.key < $1.key }
+        if entries.isEmpty { XCTFail("No timer is armed with \(intervals)", file: file, line: line) }
+        for entry in entries where pending[entry.key] != nil {
+            pending[entry.key] = nil
+            entry.value.action()
+        }
     }
 }
 
 /// Display geometry and the Reduce Motion setting, which a test can change.
-private final class CompanionScreens {
+/// Shared with `WalkingCatTests`.
+final class CompanionScreens {
     var geometry: [CGDirectDisplayID: DesktopCompanionCoordinator.Geometry] = [:]
     var reducesMotion = false
 }

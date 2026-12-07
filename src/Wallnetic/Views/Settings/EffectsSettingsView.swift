@@ -79,8 +79,14 @@ struct EffectsSettingsView: View {
             Section("Desktop Companion") {
                 Toggle("Show companion", isOn: companionBinding(\.isEnabled))
                 if companion.preferences.isEnabled {
-                    Picker("Position", selection: companionBinding(\.position)) {
-                        ForEach(DesktopCompanionSettings.Position.allCases) { Text($0.title).tag($0) }
+                    Picker("Companion", selection: companionBinding(\.character)) {
+                        ForEach(DesktopCompanionSettings.Character.allCases) { Text($0.title).tag($0) }
+                    }
+                    // The walking cat has the whole bottom edge.
+                    if companion.preferences.character == .peekingCat {
+                        Picker("Position", selection: companionBinding(\.position)) {
+                            ForEach(DesktopCompanionSettings.Position.allCases) { Text($0.title).tag($0) }
+                        }
                     }
                     Picker("Size", selection: companionBinding(\.size)) {
                         ForEach(DesktopCompanionSettings.Size.allCases) { Text($0.title).tag($0) }
@@ -89,7 +95,7 @@ struct EffectsSettingsView: View {
                         ForEach(DesktopCompanionSettings.Coat.allCases) { Text($0.title).tag($0) }
                     }
                 }
-                Text("A cat looks over the bottom edge of every display that shows a live wallpaper. Its eyes follow the pointer while the wallpaper plays, and it sleeps while playback is paused. It sits below desktop icons and windows.")
+                companionCaption
                     .font(.caption)
                     .foregroundColor(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -123,6 +129,16 @@ struct EffectsSettingsView: View {
     private func clockBinding<Value>(_ keyPath: WritableKeyPath<DesktopClockSettings.Preferences, Value>) -> Binding<Value> {
         Binding(get: { clock.preferences[keyPath: keyPath] },
                 set: { value in clock.update { $0[keyPath: keyPath] = value } })
+    }
+
+    /// What the chosen companion does, under its controls.
+    private var companionCaption: Text {
+        switch companion.preferences.character {
+        case .peekingCat:
+            return Text("A cat looks over the bottom edge of every display that shows a live wallpaper. Its eyes follow the pointer while the wallpaper plays, and it sleeps while playback is paused. It sits below desktop icons and windows.")
+        case .walkingCat:
+            return Text("A cat walks along the bottom edge of every display that shows a live wallpaper. It stops to look at the pointer, sits down now and then, and sleeps while playback is paused. It stays below desktop icons, windows and the Dock.")
+        }
     }
 
     private func companionBinding<Value>(_ keyPath: WritableKeyPath<DesktopCompanionSettings.Preferences, Value>) -> Binding<Value> {

@@ -7,9 +7,9 @@ import Combine
 /// holds no reference to renderers or playback, never changes playback, and
 /// never orders, reveals or changes a window.
 ///
-/// The pointer is followed, and the blink timer runs, only while some
-/// display's companion is active. With every companion resting or hidden,
-/// nothing of the feature runs.
+/// The pointer is followed, and the blink timer and a walking cat's own
+/// timer run, only while some display's companion is active. With every
+/// companion resting or hidden, nothing of the feature runs.
 final class DesktopCompanionCoordinator {
     /// The same values the clock reads.
     typealias Display = DesktopClockCoordinator.Display
@@ -38,8 +38,11 @@ final class DesktopCompanionCoordinator {
     private let geometry: (CGDirectDisplayID) -> Geometry?
     private let reducesMotion: () -> Bool
     private let random: (ClosedRange<TimeInterval>) -> TimeInterval
+    private let now: () -> TimeInterval
     private var preferences: DesktopCompanionSettings.Preferences
     private var views: [CGDirectDisplayID: DesktopCompanionView] = [:]
+    /// The walking cats' walkers (#371), one per display that shows one.
+    private var walkers: [CGDirectDisplayID: CompanionWalker] = [:]
     private var displays: [Display] = []
     /// The displays whose companion follows the pointer, with their window's
     /// origin in screen coordinates.
@@ -56,13 +59,15 @@ final class DesktopCompanionCoordinator {
          schedule: @escaping Schedule = DesktopCompanionCoordinator.runLoopSchedule,
          geometry: @escaping (CGDirectDisplayID) -> Geometry? = DesktopClockCoordinator.screenGeometry,
          reducesMotion: @escaping () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion },
-         random: @escaping (ClosedRange<TimeInterval>) -> TimeInterval = { TimeInterval.random(in: $0) }) {
+         random: @escaping (ClosedRange<TimeInterval>) -> TimeInterval = { TimeInterval.random(in: $0) },
+         now: @escaping () -> TimeInterval = { CACurrentMediaTime() }) {
         self.settings = settings
         self.pointer = pointer
         self.schedule = schedule
         self.geometry = geometry
         self.reducesMotion = reducesMotion
         self.random = random
+        self.now = now
         preferences = settings.preferences
         // `@Published` emits before it stores, so use the emitted value.
         settingsObserver = settings.$preferences.dropFirst().sink { [weak self] next in
@@ -76,6 +81,7 @@ final class DesktopCompanionCoordinator {
     var isObservingChanges: Bool { !changeObservers.isEmpty }
 
     func view(for id: CGDirectDisplayID) -> DesktopCompanionView? { views[id] }
+    func walker(for id: CGDirectDisplayID) -> CompanionWalker? { walkers[id] }
 
     /// A companion view for a display, to be added to its wallpaper window's
     /// content above the renderer view and below the clock.
@@ -88,6 +94,7 @@ final class DesktopCompanionCoordinator {
 
     func removeView(for id: CGDirectDisplayID) {
         views.removeValue(forKey: id)?.removeFromSuperview()
+        walkers.removeValue(forKey: id)?.stop()
         displays.removeAll { $0.id == id }
         refresh()
     }
@@ -102,6 +109,8 @@ final class DesktopCompanionCoordinator {
         settingsObserver = nil
         stopFollowing()
         stopObservingChanges()
+        walkers.values.forEach { $0.stop() }
+        walkers.removeAll()
         views.values.forEach { $0.hide() }
         views.removeAll()
         displays.removeAll()
@@ -116,15 +125,30 @@ final class DesktopCompanionCoordinator {
             let state = state(of: id)
             guard state != .hidden, let geometry = geometry(id) else {
                 view.hide()
+                walkers[id]?.stop()
                 continue
             }
             anyVisible = true
-            view.show(content(geometry))
-            view.cat.setAsleep(state == .resting)
-            if state == .active {
-                active[id] = geometry.frame.origin
-            } else {
-                view.look(at: nil)
+            let visible = DesktopClockLayout.visibleRect(screenFrame: geometry.frame, visibleFrame: geometry.visibleFrame)
+            let content = content(visible, scale: geometry.scale)
+            view.show(content)
+            if state == .active { active[id] = geometry.frame.origin }
+            switch preferences.character {
+            case .peekingCat:
+                walkers.removeValue(forKey: id)?.stop()
+                view.cat.setAsleep(state == .resting)
+                if state == .resting { view.look(at: nil) }
+            case .walkingCat:
+                let walker = walkers[id] ?? CompanionWalker(cat: view.walker, schedule: schedule, now: now, random: random)
+                walkers[id] = walker
+                let range = CompanionWalkRules.range(length: content.width, visible: visible)
+                if state == .active {
+                    let location = pointer.location, origin = geometry.frame.origin
+                    walker.wake(range: range, pointer: CGPoint(x: location.x - origin.x, y: location.y - origin.y),
+                                reducesMotion: motionReduced)
+                } else {
+                    walker.rest(range: range)
+                }
             }
         }
         if anyVisible { observeChanges() } else { stopObservingChanges() }
@@ -146,21 +170,36 @@ final class DesktopCompanionCoordinator {
                                             reasons: display.reasons)
     }
 
-    private func content(_ geometry: Geometry) -> DesktopCompanionView.Content {
-        let visible = DesktopClockLayout.visibleRect(screenFrame: geometry.frame, visibleFrame: geometry.visibleFrame)
+    /// What a display's view draws, for the visible part of its window.
+    private func content(_ visible: CGRect, scale: CGFloat) -> DesktopCompanionView.Content {
         let width = DesktopCompanionLayout.width(preferences.size, in: visible)
-        return DesktopCompanionView.Content(
-            width: width, base: DesktopCompanionLayout.base(width: width, position: preferences.position, visible: visible),
-            scale: geometry.scale, coat: preferences.coat)
+        switch preferences.character {
+        case .peekingCat:
+            return DesktopCompanionView.Content(
+                character: .peekingCat, width: width,
+                base: DesktopCompanionLayout.base(width: width, position: preferences.position, visible: visible),
+                scale: scale, coat: preferences.coat)
+        case .walkingCat:
+            // It walks on the display's own bottom edge, behind a Dock that
+            // is there, like everything else in the wallpaper window.
+            return DesktopCompanionView.Content(
+                character: .walkingCat, width: (width * CompanionWalkRules.lengthFraction).rounded(),
+                base: CGPoint(x: visible.midX, y: 0), scale: scale, coat: preferences.coat)
+        }
     }
 
-    /// Turns every active companion's eyes to the pointer, and ducks the ones
-    /// it is close to. With Reduce Motion the eyes still follow; nothing
-    /// else moves.
+    /// Turns every active companion's eyes to the pointer. A peeking cat
+    /// ducks while the pointer is close; a walking cat's walker decides what
+    /// it does. With Reduce Motion the eyes still follow; nothing else moves.
     private func follow(_ location: CGPoint) {
         for (id, origin) in active {
-            guard let view = views[id], let width = view.content?.width else { continue }
+            guard let view = views[id], let content = view.content else { continue }
             let point = CGPoint(x: location.x - origin.x, y: location.y - origin.y)
+            if content.character == .walkingCat {
+                walkers[id]?.pointerMoved(to: point)
+                continue
+            }
+            let width = content.width
             if motionReduced {
                 view.cat.setDucked(false, animated: false)
             } else {
@@ -179,7 +218,7 @@ final class DesktopCompanionCoordinator {
         cancelBlink = schedule(random(Self.blinkInterval)) { [weak self] in
             guard let self else { return }
             self.cancelBlink = nil
-            for id in self.active.keys { self.views[id]?.cat.blink() }
+            for id in self.active.keys { self.views[id]?.blink() }
             // Also the moment to notice a Dock that moved or changed size:
             // nothing announces that. The refresh arms the next blink, or
             // none when it rested or hid every companion.
