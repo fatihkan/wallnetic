@@ -20,7 +20,8 @@ final class CompanionWalker {
         /// Standing and looking at a pointer that is near; a timer for losing
         /// interest is armed.
         case watching
-        /// Standing for a moment before it walks on.
+        /// Standing for a moment before it walks on: at the end of a walk,
+        /// or after the pointer has left. A timer for walking on is armed.
         case pausing
     }
 
@@ -97,10 +98,7 @@ final class CompanionWalker {
         let distance = Rules.distance(from: point, toCatAt: here, ground: cat.position.y, height: cat.centerHeight)
         if distance > Rules.pointerDistance.far * cat.width {
             isBored = false
-            if activity == .watching {
-                activity = .pausing
-                after(random(Rules.pauseTime)) { [weak self] in self?.walkOn() }
-            }
+            if activity == .watching { pause() }
         } else if distance < Rules.pointerDistance.near * cat.width, activity == .walking, !isBored {
             settle(at: here)
             watch()
@@ -190,16 +188,25 @@ final class CompanionWalker {
         guard let walk else { return }
         settle(at: walk.to)
         if walk.stopsForPointer, !isBored { return watch() }
-        decide()
+        // It stands for a moment before the next walk.
+        decide(otherwise: pause)
     }
 
-    /// After a walk, or after losing interest: sit for a while, or walk on.
-    private func decide() {
+    /// After a walk, or after losing interest: sits down for a while, or
+    /// goes on with `next`.
+    private func decide(otherwise next: () -> Void) {
         if random(0...1) < Rules.sitChance {
             sit(for: random(Rules.sitTime))
         } else {
-            walkOn()
+            next()
         }
+    }
+
+    /// Stands where it is for a moment, then walks on. A cat that turned
+    /// round the instant it arrived looked like a toy on a rail.
+    private func pause() {
+        activity = .pausing
+        after(random(Rules.pauseTime)) { [weak self] in self?.walkOn() }
     }
 
     /// Stands facing the pointer until it leaves or the cat loses interest.
@@ -209,8 +216,10 @@ final class CompanionWalker {
         activity = .watching
         look()
         after(random(Rules.watchTime)) { [weak self] in
-            self?.isBored = true
-            self?.decide()
+            guard let self else { return }
+            self.isBored = true
+            // It has stood long enough: it walks off at once.
+            self.decide(otherwise: self.walkOn)
         }
     }
 
