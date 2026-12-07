@@ -1417,6 +1417,34 @@
     ":": {
       "shouldTranslate": false
     },
+    "A cat looks over the bottom edge of every display that shows a live wallpaper. Its eyes follow the pointer while the wallpaper plays, and it sleeps while playback is paused. It sits below desktop icons and windows.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Eine Katze schaut über den unteren Rand jedes Displays, das einen Live-Hintergrund zeigt. Ihre Augen folgen dem Zeiger, solange das Hintergrundbild wiedergegeben wird, und sie schläft, während die Wiedergabe pausiert ist. Sie liegt unter den Schreibtischsymbolen und Fenstern."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Un chat regarde par-dessus le bord inférieur de chaque écran qui affiche un fond d’écran animé. Ses yeux suivent le pointeur pendant la lecture du fond d’écran, et il dort lorsque la lecture est en pause. Il se trouve sous les icônes du bureau et les fenêtres."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ライブ壁紙を表示しているすべてのディスプレイの下端から、猫が顔をのぞかせます。壁紙の再生中は目でポインタを追い、再生が一時停止している間は眠ります。デスクトップアイコンやウインドウの背面に表示されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "一只猫会从每台显示动态壁纸的显示器底边探出头来。壁纸播放时，它的眼睛会跟随指针；播放暂停时，它会睡觉。它位于桌面图标和窗口下方。"
+          }
+        }
+      }
+    },
     "A downloaded file was changed or replaced. It has been kept in your library.": {
       "localizations": {
         "de": {
@@ -4088,6 +4116,34 @@
         }
       }
     },
+    "Charcoal": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Anthrazit"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Anthracite"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "チャコール"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "炭灰色"
+          }
+        }
+      }
+    },
     "Check video again": {
       "localizations": {
         "de": {
@@ -4699,6 +4755,34 @@
         }
       }
     },
+    "Coat": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Fell"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pelage"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "毛色"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "毛色"
+          }
+        }
+      }
+    },
     "Collection": {
       "localizations": {
         "de": {
@@ -5289,6 +5373,34 @@
           "stringUnit": {
             "state": "needs_review",
             "value": "从最后一次按键、点按或指针移动开始计时。下次操作时继续播放。"
+          }
+        }
+      }
+    },
+    "Cream": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Creme"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Crème"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "クリーム"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "奶油色"
           }
         }
       }
@@ -5979,6 +6091,34 @@
           "stringUnit": {
             "state": "needs_review",
             "value": "桌面时钟"
+          }
+        }
+      }
+    },
+    "Desktop Companion": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Schreibtischbegleiter"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Compagnon du bureau"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "デスクトップコンパニオン"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "桌面伙伴"
           }
         }
       }
@@ -8322,6 +8462,34 @@
           "stringUnit": {
             "state": "needs_review",
             "value": "入门"
+          }
+        }
+      }
+    },
+    "Ginger": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Rot"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Roux"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "茶トラ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "橘色"
           }
         }
       }
@@ -17475,6 +17643,34 @@
           "stringUnit": {
             "state": "needs_review",
             "value": "显示时钟"
+          }
+        }
+      }
+    },
+    "Show companion": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Begleiter anzeigen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Afficher le compagnon"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "コンパニオンを表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "显示伙伴"
           }
         }
       }

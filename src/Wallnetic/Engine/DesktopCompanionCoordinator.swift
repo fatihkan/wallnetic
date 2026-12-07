@@ -1,0 +1,213 @@
+import AppKit
+import Combine
+
+/// Shows one companion per display in that display's wallpaper window (#370).
+/// Like the clock's coordinator it works from values only: the display id,
+/// whether its window shows a presented frame, and its pause reasons. It
+/// holds no reference to renderers or playback, never changes playback, and
+/// never orders, reveals or changes a window.
+///
+/// The pointer is followed, and the blink timer runs, only while some
+/// display's companion is active. With every companion resting or hidden,
+/// nothing of the feature runs.
+final class DesktopCompanionCoordinator {
+    /// The same values the clock reads.
+    typealias Display = DesktopClockCoordinator.Display
+    typealias Geometry = DesktopClockCoordinator.Geometry
+    /// Calls `action` once after an interval and returns a way to cancel it.
+    typealias Schedule = (TimeInterval, @escaping () -> Void) -> () -> Void
+
+    static let runLoopSchedule: Schedule = { interval, action in
+        let timer = Timer(timeInterval: interval, repeats: false) { _ in action() }
+        // A blink that comes a second late is still a blink.
+        timer.tolerance = 1
+        RunLoop.main.add(timer, forMode: .common)
+        return { timer.invalidate() }
+    }
+
+    /// Seconds from one blink to the next.
+    static let blinkInterval: ClosedRange<TimeInterval> = 3...8
+    /// The cat ducks when the pointer is nearer to its head than the first
+    /// share of its width, and comes back up when it is farther than the
+    /// second. The gap keeps it from bobbing at the border.
+    static let duckDistance: (near: CGFloat, far: CGFloat) = (0.7, 0.9)
+
+    private let settings: DesktopCompanionSettings
+    private let pointer: CompanionPointerSource
+    private let schedule: Schedule
+    private let geometry: (CGDirectDisplayID) -> Geometry?
+    private let reducesMotion: () -> Bool
+    private let random: (ClosedRange<TimeInterval>) -> TimeInterval
+    private var preferences: DesktopCompanionSettings.Preferences
+    private var views: [CGDirectDisplayID: DesktopCompanionView] = [:]
+    private var displays: [Display] = []
+    /// The displays whose companion follows the pointer, with their window's
+    /// origin in screen coordinates.
+    private var active: [CGDirectDisplayID: CGPoint] = [:]
+    private var motionReduced = false
+    private var cancelBlink: (() -> Void)?
+    private var settingsObserver: AnyCancellable?
+    /// Backing-scale and accessibility changes, observed only while a
+    /// companion shows.
+    private var changeObservers: [(NotificationCenter, NSObjectProtocol)] = []
+
+    init(settings: DesktopCompanionSettings = .shared,
+         pointer: CompanionPointerSource = CompanionPointerMonitor(),
+         schedule: @escaping Schedule = DesktopCompanionCoordinator.runLoopSchedule,
+         geometry: @escaping (CGDirectDisplayID) -> Geometry? = DesktopClockCoordinator.screenGeometry,
+         reducesMotion: @escaping () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion },
+         random: @escaping (ClosedRange<TimeInterval>) -> TimeInterval = { TimeInterval.random(in: $0) }) {
+        self.settings = settings
+        self.pointer = pointer
+        self.schedule = schedule
+        self.geometry = geometry
+        self.reducesMotion = reducesMotion
+        self.random = random
+        preferences = settings.preferences
+        // `@Published` emits before it stores, so use the emitted value.
+        settingsObserver = settings.$preferences.dropFirst().sink { [weak self] next in
+            self?.preferences = next
+            self?.refresh()
+        }
+    }
+
+    var isFollowingPointer: Bool { pointer.isRunning }
+    var hasPendingBlink: Bool { cancelBlink != nil }
+    var isObservingChanges: Bool { !changeObservers.isEmpty }
+
+    func view(for id: CGDirectDisplayID) -> DesktopCompanionView? { views[id] }
+
+    /// A companion view for a display, to be added to its wallpaper window's
+    /// content above the renderer view and below the clock.
+    func makeView(for id: CGDirectDisplayID, frame: NSRect) -> NSView {
+        let view = DesktopCompanionView(frame: frame)
+        view.autoresizingMask = [.width, .height]
+        views[id] = view
+        return view
+    }
+
+    func removeView(for id: CGDirectDisplayID) {
+        views.removeValue(forKey: id)?.removeFromSuperview()
+        displays.removeAll { $0.id == id }
+        refresh()
+    }
+
+    /// The latest state of every display; shows, hides, wakes and rests.
+    func update(_ displays: [Display]) {
+        self.displays = displays
+        refresh()
+    }
+
+    func cleanup() {
+        settingsObserver = nil
+        stopFollowing()
+        stopObservingChanges()
+        views.values.forEach { $0.hide() }
+        views.removeAll()
+        displays.removeAll()
+        active.removeAll()
+    }
+
+    private func refresh() {
+        motionReduced = reducesMotion()
+        var anyVisible = false
+        active.removeAll()
+        for (id, view) in views {
+            let state = state(of: id)
+            guard state != .hidden, let geometry = geometry(id) else {
+                view.hide()
+                continue
+            }
+            anyVisible = true
+            view.show(content(geometry))
+            view.cat.setAsleep(state == .resting)
+            if state == .active {
+                active[id] = geometry.frame.origin
+            } else {
+                view.look(at: nil)
+            }
+        }
+        if anyVisible { observeChanges() } else { stopObservingChanges() }
+        guard !active.isEmpty else { return stopFollowing() }
+        pointer.onMove = { [weak self] location in self?.follow(location) }
+        pointer.start()
+        follow(pointer.location)
+        if motionReduced {
+            cancelBlink?()
+            cancelBlink = nil
+        } else if cancelBlink == nil {
+            scheduleBlink()
+        }
+    }
+
+    private func state(of id: CGDirectDisplayID) -> DesktopCompanionPolicy.State {
+        guard let display = displays.first(where: { $0.id == id }) else { return .hidden }
+        return DesktopCompanionPolicy.state(enabled: preferences.isEnabled, hasPresentedFrame: display.hasPresentedFrame,
+                                            reasons: display.reasons)
+    }
+
+    private func content(_ geometry: Geometry) -> DesktopCompanionView.Content {
+        let visible = DesktopClockLayout.visibleRect(screenFrame: geometry.frame, visibleFrame: geometry.visibleFrame)
+        let width = DesktopCompanionLayout.width(preferences.size, in: visible)
+        return DesktopCompanionView.Content(
+            width: width, base: DesktopCompanionLayout.base(width: width, position: preferences.position, visible: visible),
+            scale: geometry.scale, coat: preferences.coat)
+    }
+
+    /// Turns every active companion's eyes to the pointer, and ducks the ones
+    /// it is close to. With Reduce Motion the eyes still follow; nothing
+    /// else moves.
+    private func follow(_ location: CGPoint) {
+        for (id, origin) in active {
+            guard let view = views[id], let width = view.content?.width else { continue }
+            let point = CGPoint(x: location.x - origin.x, y: location.y - origin.y)
+            if motionReduced {
+                view.cat.setDucked(false, animated: false)
+            } else {
+                let distance = view.distanceFromHead(to: point)
+                if distance < Self.duckDistance.near * width {
+                    view.cat.setDucked(true, animated: true)
+                } else if distance > Self.duckDistance.far * width {
+                    view.cat.setDucked(false, animated: true)
+                }
+            }
+            view.look(at: point)
+        }
+    }
+
+    private func scheduleBlink() {
+        cancelBlink = schedule(random(Self.blinkInterval)) { [weak self] in
+            guard let self else { return }
+            self.cancelBlink = nil
+            for id in self.active.keys { self.views[id]?.cat.blink() }
+            // Also the moment to notice a Dock that moved or changed size:
+            // nothing announces that. The refresh arms the next blink, or
+            // none when it rested or hid every companion.
+            self.refresh()
+        }
+    }
+
+    private func stopFollowing() {
+        pointer.stop()
+        pointer.onMove = nil
+        cancelBlink?()
+        cancelBlink = nil
+    }
+
+    private func observeChanges() {
+        guard changeObservers.isEmpty else { return }
+        let refresh: (Notification) -> Void = { [weak self] _ in self?.refresh() }
+        changeObservers = [
+            (NotificationCenter.default, NotificationCenter.default.addObserver(
+                forName: NSWindow.didChangeBackingPropertiesNotification, object: nil, queue: .main, using: refresh)),
+            (NSWorkspace.shared.notificationCenter, NSWorkspace.shared.notificationCenter.addObserver(
+                forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, queue: .main,
+                using: refresh)),
+        ]
+    }
+
+    private func stopObservingChanges() {
+        for (center, observer) in changeObservers { center.removeObserver(observer) }
+        changeObservers.removeAll()
+    }
+}

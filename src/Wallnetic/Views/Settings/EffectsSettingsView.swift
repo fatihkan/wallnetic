@@ -4,6 +4,7 @@ import SwiftUI
 struct EffectsSettingsView: View {
     @ObservedObject private var effects = WallpaperEffectsManager.shared
     @ObservedObject private var clock = DesktopClockSettings.shared
+    @ObservedObject private var companion = DesktopCompanionSettings.shared
 
     var body: some View {
         Form {
@@ -74,6 +75,26 @@ struct EffectsSettingsView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
+            // Desktop companion (#370): like the clock, not an effect.
+            Section("Desktop Companion") {
+                Toggle("Show companion", isOn: companionBinding(\.isEnabled))
+                if companion.preferences.isEnabled {
+                    Picker("Position", selection: companionBinding(\.position)) {
+                        ForEach(DesktopCompanionSettings.Position.allCases) { Text($0.title).tag($0) }
+                    }
+                    Picker("Size", selection: companionBinding(\.size)) {
+                        ForEach(DesktopCompanionSettings.Size.allCases) { Text($0.title).tag($0) }
+                    }
+                    Picker("Coat", selection: companionBinding(\.coat)) {
+                        ForEach(DesktopCompanionSettings.Coat.allCases) { Text($0.title).tag($0) }
+                    }
+                }
+                Text("A cat looks over the bottom edge of every display that shows a live wallpaper. Its eyes follow the pointer while the wallpaper plays, and it sleeps while playback is paused. It sits below desktop icons and windows.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             // Reset
             Section {
                 HStack {
@@ -102,6 +123,11 @@ struct EffectsSettingsView: View {
     private func clockBinding<Value>(_ keyPath: WritableKeyPath<DesktopClockSettings.Preferences, Value>) -> Binding<Value> {
         Binding(get: { clock.preferences[keyPath: keyPath] },
                 set: { value in clock.update { $0[keyPath: keyPath] = value } })
+    }
+
+    private func companionBinding<Value>(_ keyPath: WritableKeyPath<DesktopCompanionSettings.Preferences, Value>) -> Binding<Value> {
+        Binding(get: { companion.preferences[keyPath: keyPath] },
+                set: { value in companion.update { $0[keyPath: keyPath] = value } })
     }
 
     private func presetButton(_ preset: WallpaperEffectsManager.EffectPreset) -> some View {
