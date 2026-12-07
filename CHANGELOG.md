@@ -35,8 +35,8 @@ Planned as 1.6.0.
   screen saver. Size and coat can be chosen, and the Peeking Cat's position.
   The companion sits below desktop icons and windows, lets clicks through and
   needs no extra permission; with Reduce Motion the eyes still follow and
-  nothing else moves. The artwork is Wallnetic's own
-  (docs/DESKTOP_COMPANIONS.md).
+  nothing else moves. The artwork is Wallnetic's own: a cat modelled in three
+  dimensions that the app draws itself (docs/DESKTOP_COMPANIONS.md).
 - Home shows Recently Used and Recently Added wallpapers.
 - The interface in German, French, Japanese and Simplified Chinese. macOS
   picks the language from the system's language list and falls back to
