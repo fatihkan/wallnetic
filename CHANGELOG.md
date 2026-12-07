@@ -26,6 +26,14 @@ Planned as 1.6.0.
   (10% to 50%) and play only on the display in use. A rule holds motion like
   Calm Mode does: it never changes your own Play or Pause, and the menu bar
   names the rule that is pausing. No extra permission is needed.
+- Desktop Companion in Settings > Effects, off by default: a cat looks over
+  the bottom edge of every display that shows a live wallpaper. Its eyes
+  follow the pointer, it blinks, and it ducks while the pointer is close. It
+  sleeps while playback is paused, and is hidden during sleep, lock and the
+  screen saver. Position, size and coat can be chosen. It sits below desktop
+  icons and windows, lets clicks through and needs no extra permission; with
+  Reduce Motion the eyes still follow and nothing else moves. The artwork is
+  Wallnetic's own (docs/DESKTOP_COMPANIONS.md).
 - Home shows Recently Used and Recently Added wallpapers.
 - The interface in German, French, Japanese and Simplified Chinese. macOS
   picks the language from the system's language list and falls back to

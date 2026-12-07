@@ -117,16 +117,20 @@ class DesktopWindowController {
     private var scalingObserver: AnyCancellable?
     /// The optional desktop clock (#311). It only receives values.
     private let clock: DesktopClockCoordinator
+    /// The optional desktop companion (#370). It receives the same values.
+    private let companion: DesktopCompanionCoordinator
     /// Makes a display's renderer; tests pass spies.
     private let makeRenderer: (_ useMetal: Bool) -> WallpaperRenderer
 
     init(trimStore: PlaybackTrimStore = .shared, scalingStore: WallpaperScalingStore = .shared,
          clock: DesktopClockCoordinator = DesktopClockCoordinator(),
+         companion: DesktopCompanionCoordinator = DesktopCompanionCoordinator(),
          makeRenderer: @escaping (_ useMetal: Bool) -> WallpaperRenderer = DesktopWindowController.defaultRenderer) {
         self.useMetalRenderer = WallpaperManager.shared.useMetalRenderer
         self.trimStore = trimStore
         self.scalingStore = scalingStore
         self.clock = clock
+        self.companion = companion
         self.makeRenderer = makeRenderer
         setupDesktopWindows()
         setupEffectsObserver()
@@ -227,8 +231,10 @@ class DesktopWindowController {
         // Create and attach video renderer (Metal or AVFoundation based)
         let renderer = makeRenderer(useMetalRenderer)
 
+        let contentFrame = NSRect(origin: .zero, size: screen.frame.size)
         window.contentView = Self.wallpaperContent(rendererView: renderer.rendererView, size: screen.frame.size,
-                                                   clockView: clock.makeView(for: displayID, frame: NSRect(origin: .zero, size: screen.frame.size)))
+                                                   companionView: companion.makeView(for: displayID, frame: contentFrame),
+                                                   clockView: clock.makeView(for: displayID, frame: contentFrame))
         renderer.onBecameReady = { [weak self] in
             self?.revealDesktopWindow(for: displayID)
         }
@@ -265,8 +271,10 @@ class DesktopWindowController {
     /// A wallpaper window's content: the renderer view, with the clock as its
     /// last sibling. The clock then sits above the video and the effect
     /// overlay (a subview of the renderer view), outside the renderer's
-    /// filtered layer, so wallpaper effects never alter it.
-    static func wallpaperContent(rendererView: NSView, size: NSSize, clockView: NSView) -> NSView {
+    /// filtered layer, so wallpaper effects never alter it. A companion view
+    /// goes between the two, for the same reason, and under the clock.
+    static func wallpaperContent(rendererView: NSView, size: NSSize, companionView: NSView? = nil,
+                                 clockView: NSView) -> NSView {
         let container = NSView(frame: NSRect(origin: .zero, size: size))
         container.autoresizingMask = [.width, .height]
         container.wantsLayer = true
@@ -274,6 +282,11 @@ class DesktopWindowController {
         rendererView.autoresizingMask = [.width, .height]
         rendererView.wantsLayer = true
         container.addSubview(rendererView)
+        if let companionView {
+            companionView.frame = container.bounds
+            companionView.autoresizingMask = [.width, .height]
+            container.addSubview(companionView)
+        }
         clockView.frame = container.bounds
         clockView.autoresizingMask = [.width, .height]
         container.addSubview(clockView)
@@ -454,6 +467,7 @@ class DesktopWindowController {
         }
         // The clock reads the same reasons, plus whether a frame is shown.
         clock.update(clockDisplays)
+        companion.update(clockDisplays)
         guard statuses != reportedStatuses else { return }
         reportedStatuses = statuses
         onDisplayStatusesChanged?(statuses)
@@ -627,6 +641,7 @@ class DesktopWindowController {
             performanceBindings.removeValue(forKey: id)
             effectOverlays.removeValue(forKey: id)
             clock.removeView(for: id)
+            companion.removeView(for: id)
             screenWallpaperURLs.removeValue(forKey: id)
             lastPlaybackTimes.removeValue(forKey: id)
             frozenSampleCounts.removeValue(forKey: id)
@@ -750,6 +765,7 @@ class DesktopWindowController {
 
     func cleanup() {
         clock.cleanup()
+        companion.cleanup()
         statusObservers.removeAll()
         trimObserver = nil
         scalingObserver = nil
