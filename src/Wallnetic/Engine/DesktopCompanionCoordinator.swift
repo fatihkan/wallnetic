@@ -89,6 +89,8 @@ final class DesktopCompanionCoordinator {
         let view = DesktopCompanionView(frame: frame)
         view.autoresizingMask = [.width, .height]
         views[id] = view
+        // A walker belongs to the view it was made for.
+        walkers.removeValue(forKey: id)?.stop()
         return view
     }
 
@@ -139,8 +141,7 @@ final class DesktopCompanionCoordinator {
                 view.cat.setAsleep(state == .resting)
                 if state == .resting { view.look(at: nil) }
             case .walkingCat:
-                let walker = walkers[id] ?? CompanionWalker(cat: view.walker, schedule: schedule, now: now, random: random)
-                walkers[id] = walker
+                let walker = walker(for: id, in: view)
                 let range = CompanionWalkRules.range(length: content.width, visible: visible)
                 if state == .active {
                     let location = pointer.location, origin = geometry.frame.origin
@@ -168,6 +169,15 @@ final class DesktopCompanionCoordinator {
         guard let display = displays.first(where: { $0.id == id }) else { return .hidden }
         return DesktopCompanionPolicy.state(enabled: preferences.isEnabled, hasPresentedFrame: display.hasPresentedFrame,
                                             reasons: display.reasons)
+    }
+
+    /// The walker of the cat in `view`, made when there is none yet.
+    private func walker(for id: CGDirectDisplayID, in view: DesktopCompanionView) -> CompanionWalker {
+        if let walker = walkers[id], walker.cat === view.walker { return walker }
+        walkers[id]?.stop()
+        let walker = CompanionWalker(cat: view.walker, schedule: schedule, now: now, random: random)
+        walkers[id] = walker
+        return walker
     }
 
     /// What a display's view draws, for the visible part of its window.

@@ -665,6 +665,30 @@ final class WalkingCatTests: XCTestCase {
         XCTAssertNil(companion.coordinator.walker(for: 1))
     }
 
+    func testANewWindowForADisplayGetsAWalkerOfItsOwn() throws {
+        let companion = makeCompanion()
+        companion.coordinator.update(playing([1, 2]))
+        companion.timers.fire(armedWith: 0.6...0.6)
+        let old = try XCTUnwrap(companion.coordinator.view(for: 1))
+        XCTAssertTrue(old.walker.isWalking)
+
+        // The display's wallpaper window is made again, with a new view.
+        _ = companion.coordinator.makeView(for: 1, frame: NSRect(x: 0, y: 0, width: 1920, height: 1080))
+        XCTAssertFalse(old.walker.isWalking, "The old view's cat is left standing")
+        XCTAssertNil(companion.coordinator.walker(for: 1))
+        XCTAssertEqual(companion.timers.pendingCount, 2, "The other display's walk, and the blink")
+
+        companion.coordinator.update(playing([1, 2]))
+        let view = try XCTUnwrap(companion.coordinator.view(for: 1))
+        XCTAssertFalse(view === old)
+        let walker = try XCTUnwrap(companion.coordinator.walker(for: 1))
+        XCTAssertTrue(walker.cat === view.walker, "The walker moves the cat that is on screen")
+        XCTAssertEqual(walker.activity, .sitting)
+        XCTAssertEqual(view.walker.width, 155)
+        XCTAssertTrue((87...1833).contains(view.walker.position.x))
+        XCTAssertEqual(companion.coordinator.walker(for: 2)?.activity, .walking, "The other display's cat walks on")
+    }
+
     func testReduceMotionInTheCoordinatorLeavesOnlyThePointer() throws {
         let companion = makeCompanion()
         companion.screens.reducesMotion = true
