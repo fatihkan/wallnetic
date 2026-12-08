@@ -15,6 +15,11 @@ Settings > Effects > **Desktop Clock**:
   display's visible area. On a display too narrow for that size, such as a
   portrait display, the clock gets the largest size at which its widest time
   and date fit, so it keeps one size through the day and the year.
+- **Style**, on macOS 26 and later: Plain (the default) or Glass. Glass makes
+  the time and the date glass text: clear Liquid Glass in the letters' own
+  outlines, so the wallpaper shows through them, with the light that glass
+  catches on its edges. On macOS 13 to 25 the choice is not shown and the
+  clock is plain.
 
 Changes apply to every display at once and persist across launches. Reset All
 Effects does not change them. If the saved preferences cannot be read, the
@@ -35,11 +40,34 @@ defaults apply.
 - Wallpaper effects (brightness, contrast, saturation, blur, tint and vignette)
   never alter the clock on either engine. It is a sibling of the renderer view,
   outside the layer the effects filter.
-- The text is white with a soft shadow, drawn into the clock's own image. There
-  is no live blur, material or backdrop filter behind it. With Increase Contrast
-  or Reduce Transparency on, the image gets a dark backdrop. The image is
-  drawn again only when its text, size, position or display scale, or one of
-  those two settings, changes.
+- Plain style: the text is white with a soft shadow, drawn into the clock's own
+  image. There is no live blur, material or backdrop filter behind it. With
+  Increase Contrast or Reduce Transparency on, the image gets a dark backdrop.
+  The image is drawn again only when its text, size, position, style or display
+  scale, or one of those two settings, changes.
+- Glass style (#382): the outlines of the time and the date are one glass
+  shape that macOS draws over the wallpaper window's content. The glass is the
+  system's clear kind, always in its dark form, in the light and in the dark
+  appearance alike: it lets the wallpaper through, where the light form lays a
+  white veil over it that turns to flat grey on a dark wallpaper.
+  - Glass text is heavy and round: the system font's rounded design, heavy for
+    the time and bold for the date, with digits still of one width. Thin
+    strokes hold little glass. It is wider than the plain clock's text, and
+    the size fitted to a narrow display is measured with it.
+  - In a shape as thin as a letter the system's glass shows little of an edge.
+    Wallnetic draws that part itself, over the glass, as still shapes cut from
+    the same outlines: a little light from above in the body, a bright line on
+    the edges that face the top left, a fainter one on the far edges, a thin
+    rim all round and a little shade.
+  - The clock's image then holds only a soft shadow round the text, with
+    nothing inside it.
+  - Wallnetic still draws nothing per frame for the clock: the shadow and the
+    light change only when the plain clock's image would. The glass itself is
+    the system's: its compositor draws it again as the wallpaper beneath it
+    changes.
+  - With Increase Contrast or Reduce Transparency on, the clock is plain on
+    its dark backdrop, whatever the style.
+  - The preview sheet shows the chosen style as well.
 - Minute changes and showing or hiding the clock are never animated.
 
 ## When it hides
@@ -106,6 +134,16 @@ control has a text label for VoiceOver.
   isolated-host sessions with `--overlay clock` and without, for Metal and
   AVPlayer, on one display and on two, plus full-app clock-off and clock-on
   sessions for a paused wallpaper.
+- The Glass style is not measured either, and it is not free: unlike the plain
+  clock's still image, the system draws glass again whenever the video beneath
+  it changes. How much that costs while a wallpaper plays is not known, which
+  is why Plain is the default. The sessions above are to be run for it as well.
+- Glass text is fainter than the plain clock's white text on any wallpaper;
+  the wallpaper shows through it. On a very dark wallpaper its body all but
+  disappears and the light on its edges is what shows, and on a very light one
+  it is a grey glass. A small date is the first thing that gets hard to read.
+- Glass needs macOS 26. A Mac on macOS 13 to 25 keeps the plain clock, also
+  when its settings came from a Mac that chose Glass.
 
 ## Verification
 
@@ -138,6 +176,30 @@ control has a text label for VoiceOver.
   state;
 - the view hierarchy: the clock is the last sibling of the renderer view, outside
   it and its filtered layer.
+
+`DesktopClockGlassTests` covers the Glass style:
+
+- the style's default and persistence, and preferences stored before there
+  were styles, which keep everything they hold;
+- which displays get glass: the style, a system that draws it, and neither
+  Increase Contrast nor Reduce Transparency, with all three injected;
+- a Large glass clock on a portrait display at every position, fitted with its
+  heavier text;
+- the text's outlines: the time and under it the date, only the time without
+  a date, both on the side the position asks for, heavier than the plain
+  clock's text and with digits of one width;
+- the image under the glass: a soft shadow round the text and nothing inside
+  it, with no text drawn in it;
+- the light on the glass: every piece lies inside the text's own outlines, the
+  bright line on the edges that face the top left and the fainter one on the
+  far edges;
+- the view that holds the glass: exactly over the image, with both lines and
+  the light, click-through, not an accessibility element, kept through a
+  minute change, hidden with the clock and removed with the Plain style. On a
+  system before macOS 26 the same test checks that no such view is made and
+  the clock is the plain one.
+
+What macOS draws for the glass is not covered by a test.
 
 `PlaybackRendererTests` covers both engines inside that container: the first
 frame shows in a window kept at alpha 0, and the video and the clock follow a
@@ -175,4 +237,15 @@ None of these has been performed yet:
   and Space switches without re-creating, reordering or flashing the clock.
 - VoiceOver through at least three minute changes with Wallnetic active, with
   Settings open and with Finder frontmost: no announcement and no focus.
+- Most of the Glass style in the running app. It was seen there once: a
+  signed Release build on macOS 27 on Apple silicon, on a 1x display, a
+  12-hour time and a date at the bottom left over a dark part of a wallpaper;
+  which engine drew that wallpaper was not recorded. Outside the app the
+  clock's own view was seen in a trial window at the desktop's level, over a
+  playing video in a player layer and over light, near-black and coloured
+  grounds, on the same display. Still to see: both engines by name, the light
+  and the dark appearance, light and dark videos, a Retina display, every
+  size and position, dates in other scripts, the preview sheet, minute
+  changes without a flash, and Increase Contrast and Reduce Transparency
+  switched on and off while the clock shows.
 - The resource sessions listed under Limits.

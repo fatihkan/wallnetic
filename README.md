@@ -154,7 +154,7 @@ later.
 - Real-time CIFilter effects on video layer
 - [Desktop clock](docs/DESKTOP_CLOCK.md): an optional clock and date on
   each display's wallpaper, below desktop icons, in English with your region's
-  date and time format
+  date and time format, with glass text as a choice on macOS 26
 - [Desktop companion](docs/DESKTOP_COMPANIONS.md): an optional cat on each
   display's wallpaper, with no extra permission. One looks over the bottom
   edge and follows the pointer with its eyes; the other walks along it, stops
