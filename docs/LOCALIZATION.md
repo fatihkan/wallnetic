@@ -37,9 +37,10 @@ Français, 日本語 and 简体中文. A language is listed under its own name.
   decided this on 2026-11-23: a review by a native speaker before release is
   welcome but does not hold a language back. The README says the same to
   users and asks for corrections.
-- The App Store listings are separate and are not updated yet. Drafts for
-  1.6.0, with a new Japanese listing, are in
-  [releases/1.6.0-store-listing.md](releases/1.6.0-store-listing.md).
+- The App Store listings are separate. The texts for 1.6.0, with a new
+  Japanese listing, are in
+  [releases/1.6.0-store-listing.md](releases/1.6.0-store-listing.md); they are
+  entered in App Store Connect and go live with the release.
 
 ## Improving a translation
 
