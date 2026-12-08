@@ -36,16 +36,41 @@ Recording or any other permission.
 
 | Value | Source |
 | --- | --- |
-| Frontmost and running apps | `NSWorkspace`, with its activate, launch and terminate notifications |
+| Frontmost and running apps | `NSWorkspace`: its activate, launch and terminate notifications, and its list of running apps, observed for changes while the running apps rule needs it |
 | Idle time | `CGEventSource.secondsSinceLastEventType` for the session |
 | Battery state and level | IOKit power sources |
 | Display in use | the pointer location, and the bounds and owner of the frontmost window from the window list |
 
-App changes arrive as notifications. Idle time, the battery level and the
-pointer are read on a timer that runs only while a rule needs it: every 2
-seconds for the idle and display rules (every half second while the idle hold
-is active, so input continues playback at once), and every 30 seconds for the
-low battery rule alone.
+App changes arrive as notifications. macOS announces neither the start nor
+the end of an app without a Dock icon, so the running apps rule also observes
+the workspace's list of running apps (key-value observing of
+`runningApplications`), which changes for every app in it. That observation
+is not a timer and reads nothing on its own; it exists only while the rule is
+on and has an app in its list (#379).
+
+Idle time, the battery level and the pointer are read on a timer that runs
+only while a rule needs it: every 2 seconds for the idle and display rules
+(every half second while the idle hold is active, so input continues playback
+at once), and every 30 seconds for the low battery rule alone.
+
+## Which apps the running apps rule can follow
+
+Every app that macOS lists as a running application:
+
+- apps with a Dock icon;
+- apps without one, such as menu bar apps (`LSUIElement`);
+- background-only apps (`LSBackgroundOnly`).
+
+It pauses when the first chosen app starts and continues when the last one
+quits. With stand-in apps of the second and third kind, each running for
+three seconds, the hold began and ended within a tenth of a second of the
+app's own start and end (macOS 27, Apple silicon, outside the app: the
+monitor class in a test program). An app with a Dock icon was not timed that
+way.
+
+It cannot follow what is not an app in that list: command-line tools,
+daemons and helper processes that never register as an application. The
+rule's app picker offers application bundles only.
 
 ## Limits
 

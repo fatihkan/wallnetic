@@ -240,4 +240,101 @@ final class PlaybackRulesTests: XCTestCase {
         monitor.refresh()
         XCTAssertTrue(monitor.inactiveDisplays.isEmpty)
     }
+
+    // MARK: - Apps without a Dock icon (#379)
+
+    func testRunningAppRuleFollowsAnAppThatIsNeverAnnounced() throws {
+        let suite = "PlaybackRulesTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = PlaybackRulesSettings(defaults: defaults)
+        var environment = PlaybackRulesEnvironment()
+        var listChanged: (() -> Void)?
+        var watching = 0
+        // No workspace notification reaches this monitor: the only word it
+        // gets about apps is that the list of running apps changed.
+        let monitor = PlaybackRulesMonitor(
+            settings: settings, sample: { _ in environment }, now: { 0 }, observesSystem: false,
+            watchRunningApps: { onChange in
+                listChanged = onChange
+                watching += 1
+                return WatchToken { watching -= 1 }
+            })
+        settings.update { $0.pausesForRunningApps = true; $0.runningApps = [game] }
+        XCTAssertEqual(watching, 1)
+        XCTAssertTrue(monitor.holds.isEmpty)
+
+        // The app starts. macOS announces no launch for it; the list changes.
+        environment.runningBundleIDs = [game.bundleID]
+        listChanged?()
+        XCTAssertEqual(monitor.holds, [.runningApp])
+        // Another app comes and goes meanwhile.
+        environment.runningBundleIDs = [game.bundleID, "com.example.other"]
+        listChanged?()
+        environment.runningBundleIDs = [game.bundleID]
+        listChanged?()
+        XCTAssertEqual(monitor.holds, [.runningApp])
+        XCTAssertEqual(watching, 1)
+        // It quits, again unannounced.
+        environment.runningBundleIDs = []
+        listChanged?()
+        XCTAssertTrue(monitor.holds.isEmpty, "Playback goes on when the app quits")
+    }
+
+    func testRunningAppsAreWatchedOnlyWhileTheRuleHasAnAppToLookFor() throws {
+        let suite = "PlaybackRulesTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = PlaybackRulesSettings(defaults: defaults)
+        var watching = 0, started = 0
+        var monitor: PlaybackRulesMonitor? = PlaybackRulesMonitor(
+            settings: settings, sample: { _ in PlaybackRulesEnvironment() }, now: { 0 }, observesSystem: false,
+            watchRunningApps: { _ in
+                started += 1
+                watching += 1
+                return WatchToken { watching -= 1 }
+            })
+        XCTAssertEqual(watching, 0, "Every rule is off")
+        settings.update { $0.pausesForRunningApps = true }
+        XCTAssertEqual(watching, 0, "The rule has no app to look for")
+        settings.update { $0.runningApps = [game] }
+        XCTAssertEqual(watching, 1)
+
+        // Another rule and more refreshes start no second watch.
+        settings.update { $0.pausesForFrontApps = true; $0.frontApps = [finalCut] }
+        monitor?.refresh()
+        monitor?.refresh()
+        XCTAssertEqual(started, 1)
+        XCTAssertEqual(watching, 1)
+
+        // An empty list ends it, and so does the rule's switch, while the
+        // front apps rule stays on and watches nothing.
+        settings.update { $0.runningApps = [] }
+        XCTAssertEqual(watching, 0)
+        settings.update { $0.runningApps = [game] }
+        XCTAssertEqual(watching, 1)
+        settings.update { $0.pausesForRunningApps = false }
+        XCTAssertEqual(watching, 0)
+        XCTAssertEqual(started, 2)
+
+        // The rule adds no timer: its list is watched, not polled.
+        let running = rules { $0.pausesForRunningApps = true; $0.runningApps = [game] }
+        XCTAssertNil(PlaybackRules.samplingInterval(running, holds: []))
+        XCTAssertNil(PlaybackRules.samplingInterval(running, holds: [.runningApp]))
+
+        // A monitor that goes away stops watching.
+        settings.update { $0.pausesForRunningApps = true }
+        XCTAssertEqual(watching, 1)
+        monitor = nil
+        XCTAssertEqual(watching, 0)
+    }
+}
+
+/// Stands in for an observation of the running apps: it reports its release.
+private final class WatchToken {
+    private let onRelease: () -> Void
+
+    init(_ onRelease: @escaping () -> Void) { self.onRelease = onRelease }
+
+    deinit { onRelease() }
 }
