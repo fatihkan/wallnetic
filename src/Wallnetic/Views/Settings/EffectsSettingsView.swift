@@ -68,7 +68,7 @@ struct EffectsSettingsView: View {
                     Picker("Size", selection: clockBinding(\.size)) {
                         ForEach(DesktopClockSettings.Size.allCases) { Text($0.title).tag($0) }
                     }
-                    // Glass digits (#382) need macOS 26.
+                    // The Glass style (#382) needs macOS 26.
                     if DesktopClockView.supportsGlass {
                         Picker("Style", selection: clockBinding(\.style)) {
                             ForEach(DesktopClockSettings.Style.allCases) { Text($0.title).tag($0) }

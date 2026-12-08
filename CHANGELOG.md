@@ -38,8 +38,8 @@ Planned as 1.6.0.
   nothing else moves. The artwork is Wallnetic's own: a cat modelled in three
   dimensions that the app draws itself (docs/DESKTOP_COMPANIONS.md).
 - A Glass style for the Desktop Clock on macOS 26 and later, in Settings >
-  Effects > Desktop Clock > Style: the digits of the time are Liquid Glass and
-  the wallpaper shows through them. Plain stays the default. The clock is
+  Effects > Desktop Clock > Style: the time and the date are Liquid Glass text
+  and the wallpaper shows through them. Plain stays the default. The clock is
   plain on macOS 13 to 25 and while Increase Contrast or Reduce Transparency is
   on, and clock settings from 1.5 are kept. The system draws the glass again
   as the wallpaper changes; what that costs is not measured

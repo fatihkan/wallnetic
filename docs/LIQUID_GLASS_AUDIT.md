@@ -127,15 +127,19 @@ things recorded above:
   surface on `.bar` material, so it joins the B3 list in place of the
   `TopNavigationBar` background.
 
-## Update: glass digits for the Desktop Clock (#382)
+## Update: glass text for the Desktop Clock (#382)
 
 The decision above leaves the wallpaper and desktop windows alone. #382 makes
 one exception, as a choice that is off by default: the Desktop Clock's Glass
 style, on macOS 26 and later.
 
-- The digits of the time are one `glassEffect` shape in the wallpaper window,
-  over the video (`Views/Components/DesktopClockGlass.swift`). Nothing else in
-  a wallpaper window takes glass, and no glass lies on glass there.
+- The outlines of the clock's time and date are one `glassEffect` shape in
+  the wallpaper window, over the video
+  (`Views/Components/DesktopClockGlass.swift`). It is the clear kind: the
+  wallpaper is the media it lies over, and nothing stands on it. Nothing else
+  in a wallpaper window takes glass, and no glass lies on glass there. The
+  light on the text's edges is the app's own drawing over that glass, not a
+  second glass.
 - It does not go through `adaptiveGlass`: there is nothing to fall back to
   with a material, so macOS 13 to 25 keep the plain clock.
 - Increase Contrast and Reduce Transparency keep the plain clock on its dark
