@@ -12,6 +12,11 @@ import IOKit.ps
 final class PlaybackRulesMonitor: ObservableObject {
     static let shared = PlaybackRulesMonitor()
 
+    /// Starts telling `onChange`, on the main thread, about every change of
+    /// the apps that are running, and stops when the returned token is
+    /// released.
+    typealias RunningAppsWatch = (_ onChange: @escaping () -> Void) -> Any
+
     @Published private(set) var holds: Set<PlaybackHold> = []
     /// Displays paused by "play only on the display in use".
     @Published private(set) var inactiveDisplays: Set<UInt32> = []
@@ -24,15 +29,25 @@ final class PlaybackRulesMonitor: ObservableObject {
     private var timerInterval: TimeInterval?
     private var observers: [NSObjectProtocol] = []
     private var settingsObserver: AnyCancellable?
+    private let makeRunningAppsWatch: RunningAppsWatch?
+    /// Held only while the running apps rule is on and has an app to look for.
+    private var runningAppsWatch: Any?
 
+    /// - Parameter watchRunningApps: nil watches the workspace's own list
+    ///   when `observesSystem` is true, and nothing otherwise.
     init(settings: PlaybackRulesSettings = .shared,
          sample: @escaping (PlaybackRulesConfiguration) -> PlaybackRulesEnvironment = PlaybackRulesMonitor.currentEnvironment,
          now: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
-         observesSystem: Bool = true) {
+         observesSystem: Bool = true,
+         watchRunningApps: RunningAppsWatch? = nil) {
         self.settings = settings
         self.sample = sample
         self.now = now
+        makeRunningAppsWatch = watchRunningApps
+            ?? (observesSystem ? PlaybackRulesMonitor.workspaceRunningAppsWatch : nil)
         if observesSystem {
+            // Launch and termination are announced only for apps with a Dock
+            // icon; `watchRunningApps(_:)` covers the others (#379).
             let workspace = NSWorkspace.shared.notificationCenter
             for name in [NSWorkspace.didActivateApplicationNotification,
                          NSWorkspace.didLaunchApplicationNotification,
@@ -65,6 +80,7 @@ final class PlaybackRulesMonitor: ObservableObject {
     func refresh() { refresh(rules: settings.rules) }
 
     private func refresh(rules: PlaybackRulesConfiguration) {
+        watchRunningApps(rules.pausesForRunningApps && !rules.runningApps.isEmpty)
         guard rules.isAnyRuleOn else {
             lastUsed.removeAll()
             publish(holds: [], inactiveDisplays: [])
@@ -94,6 +110,15 @@ final class PlaybackRulesMonitor: ObservableObject {
         if nextDisplays != inactiveDisplays { inactiveDisplays = nextDisplays }
     }
 
+    /// The workspace announces neither the start nor the end of an app
+    /// without a Dock icon, so the running apps rule watches the list of
+    /// running apps itself. Nothing is polled, and nothing is watched while
+    /// the rule is off or has no app to look for.
+    private func watchRunningApps(_ wanted: Bool) {
+        guard wanted != (runningAppsWatch != nil) else { return }
+        runningAppsWatch = wanted ? makeRunningAppsWatch?({ [weak self] in self?.refresh() }) : nil
+    }
+
     private func schedule(_ interval: TimeInterval?) {
         guard interval != timerInterval else { return }
         timer?.invalidate()
@@ -107,6 +132,15 @@ final class PlaybackRulesMonitor: ObservableObject {
     }
 
     // MARK: - Reading the system
+
+    /// Key-value observing of the workspace's running apps. It reports every
+    /// app macOS lists there: with a Dock icon, without one, and
+    /// background-only. The observation ends when the token is released.
+    static func workspaceRunningAppsWatch(_ onChange: @escaping () -> Void) -> Any {
+        NSWorkspace.shared.observe(\.runningApplications, options: []) { _, _ in
+            if Thread.isMainThread { onChange() } else { DispatchQueue.main.async(execute: onChange) }
+        }
+    }
 
     /// Reads only what the rules that are on need.
     static func currentEnvironment(_ rules: PlaybackRulesConfiguration) -> PlaybackRulesEnvironment {
