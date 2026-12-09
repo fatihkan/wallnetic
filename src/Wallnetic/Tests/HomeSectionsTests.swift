@@ -23,6 +23,7 @@ final class HomeSectionsTests: XCTestCase {
         XCTAssertEqual(sections.desktop[0].statusTitle, "No wallpaper selected")
         XCTAssertFalse(sections.desktop[0].statusDetail.isEmpty, "An empty display says what to do next")
         XCTAssertFalse(sections.desktop[0].canRetry)
+        XCTAssertTrue(sections.desktop[0].isUnset, "Its card shows the display's name without the status")
         XCTAssertTrue(sections.recentlyUsed.isEmpty)
         XCTAssertTrue(sections.favorites.isEmpty)
         XCTAssertTrue(sections.recent.isEmpty)
@@ -65,6 +66,7 @@ final class HomeSectionsTests: XCTestCase {
         XCTAssertEqual(sections.desktop[0].wallpaperID, a.id)
         XCTAssertEqual(sections.desktop[0].displayName, "Display 7")
         XCTAssertEqual(sections.desktop[0].statusTitle, "Playing")
+        XCTAssertFalse(sections.desktop[0].isUnset)
     }
 
     func testTwoDisplaysKeepTheirOwnWallpapersInDisplayOrder() {
