@@ -5,6 +5,18 @@ All notable changes to Wallnetic are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.1] — Unreleased
+
+### Added
+- The interface in Spanish, Italian, Brazilian Portuguese, Russian and
+  Korean, which makes ten languages with English, German, French, Japanese
+  and Simplified Chinese. Settings > General > Language lists the new ones
+  under their own names. Like the first translations, they were made with AI
+  assistance and are open to revision: the README says how to report or
+  correct a text.
+- Spanish is one translation for every region. It uses the terms of macOS in
+  Spanish (Spain) for system things.
+
 ## [1.6.0] — Unreleased
 
 ### Added

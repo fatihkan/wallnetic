@@ -1,14 +1,16 @@
 # Localization (#351)
 
-Wallnetic's interface is in English, with draft translations into German,
-French, Japanese and Simplified Chinese. macOS picks the language from the
-system's language list and falls back to English, unless the user chooses
-one in Settings.
+Wallnetic's interface is in English, with draft translations into nine
+languages: German, French, Japanese and Simplified Chinese from version 1.6,
+and Spanish, Italian, Brazilian Portuguese, Russian and Korean from version
+1.6.1. macOS picks the language from the system's language list and falls
+back to English, unless the user chooses one in Settings.
 
 ## Choosing the language
 
 Settings > General > **Language** offers System Default, English, Deutsch,
-Français, 日本語 and 简体中文. A language is listed under its own name.
+Español, Français, Italiano, Português (Brasil), Русский, 日本語, 한국어 and
+简体中文. A language is listed under its own name.
 
 - The choice is the app's own language list, the value macOS also keeps for
   System Settings > Language & Region > Applications. Either place changes
@@ -29,6 +31,22 @@ Français, 日本語 and 简体中文. A language is listed under its own name.
 | French | `fr` | Shipping, open to revision. Not reviewed by a native speaker. |
 | Japanese | `ja` | Shipping, open to revision. Not reviewed by a native speaker. |
 | Simplified Chinese | `zh-Hans` | Shipping, open to revision. Not reviewed by a native speaker. |
+| Spanish | `es` | From 1.6.1, open to revision. Not reviewed by a native speaker. |
+| Italian | `it` | From 1.6.1, open to revision. Not reviewed by a native speaker. |
+| Brazilian Portuguese | `pt-BR` | From 1.6.1, open to revision. Not reviewed by a native speaker. |
+| Russian | `ru` | From 1.6.1, open to revision. Not reviewed by a native speaker. |
+| Korean | `ko` | From 1.6.1, open to revision. Not reviewed by a native speaker. |
+
+- **Spanish is one translation.** macOS shows it for every Spanish region.
+  System terms follow macOS in Spanish (Spain); the rest avoids words that
+  only one side of the Atlantic uses. A Latin American Spanish translation
+  (`es-419`) would be a separate language to add.
+- **Portuguese is Brazilian.** macOS shows a Mac set to the Portuguese of
+  Portugal the English interface, as `Bundle.preferredLocalizations` reports
+  for the app's ten languages. Brazilian Portuguese can still be chosen in
+  Settings > General > Language.
+- The same call gives Spanish for every Spanish region (`es-MX`, `es-419`,
+  `es-US`), Russian for `ru-UA`, and English for Traditional Chinese.
 
 - The translations were written with AI assistance. Every translated string
   is marked `needs_review` in the catalogs, and Xcode shows it that way, until
@@ -118,7 +136,8 @@ python3 tools/l10n/catalog.py import src/Wallnetic/Resources/Localizable.xcstrin
 ```
 
 - A value is a string, or `{"one": "…", "other": "…"}` where the language has a
-  singular form. Japanese and Chinese need one form only.
+  singular form. Japanese, Korean and Chinese need one form only. Russian
+  needs four: `one`, `few`, `many` and `other`.
 - English singular forms are imported the same way, with the language `en`
   and `--state translated`.
 - A translation must keep the placeholders of its key (`%@`, `%lld`, `%%`).
@@ -139,7 +158,7 @@ CI runs these after the build:
 | --- | --- |
 | `python3 tools/l10n/check_strings.py --derived-data <folder>` | Interface text in the app's sources that cannot be translated: prose the compiler did not report as localizable, two words joined by a symbol (`"Download & Import"`), a value joined to a word (`"\(n) files"` in a plain string), and an enum's raw value shown as text. |
 | `tools/l10n/sync_strings.sh <folder> --check` | A string in the code that a catalog does not list. |
-| `python3 tools/l10n/catalog.py check <catalogs>` | A string without a translation in one of the catalog's languages, or a translation whose placeholders differ from the English. |
+| `python3 tools/l10n/catalog.py check <catalogs>` | A string without a translation in one of the catalog's languages, a translation whose placeholders differ from the English, or a plural string without one of the forms its language needs. |
 | `python3 tools/l10n/check_shortcut_phrases.py` | A missing or outdated App Shortcuts phrase, or one without `${applicationName}`. |
 
 The first two read the compiler's `.stringsdata` files, so they need a
@@ -167,6 +186,12 @@ dark appearance on macOS 27:
 - every Settings page, with the long pages scrolled to the end;
 - the four steps of the welcome tour;
 - the Desktop Clock in German.
+
+Spanish, Italian, Brazilian Portuguese, Russian and Korean (added in 1.6.1)
+have not been looked at on screen yet. Their strings passed the checks a
+script can make: every placeholder kept, every plural form present, no label
+much longer than the English one without a reason. A label that is cut off
+or wraps badly in one of them is a welcome Translation Correction issue.
 
 Not looked at in any translation yet: the menu bar menu and the context
 menus, the sheets (preview, trim, optimize, wallpaper packs, import from a

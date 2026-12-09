@@ -1,0 +1,16 @@
+/* App Shortcuts phrases in Brazilian Portuguese (#351). Made with AI assistance and open to revision:
+   corrections are welcome, see Translations in CONTRIBUTING.md.
+   Each phrase must keep ${applicationName}. The English phrases are in Services/AppShortcuts.swift. */
+
+"Toggle Calm Mode in ${applicationName}" = "Ativar ou desativar o Modo Calmo no ${applicationName}";
+
+"Next wallpaper in ${applicationName}" = "Próximo papel de parede no ${applicationName}";
+"Change wallpaper in ${applicationName}" = "Mudar o papel de parede no ${applicationName}";
+"Switch wallpaper in ${applicationName}" = "Trocar de papel de parede no ${applicationName}";
+
+"Pause wallpaper in ${applicationName}" = "Pausar o papel de parede no ${applicationName}";
+"Play wallpaper in ${applicationName}" = "Reproduzir o papel de parede no ${applicationName}";
+"Toggle ${applicationName}" = "Alternar o ${applicationName}";
+
+"Random wallpaper in ${applicationName}" = "Papel de parede aleatório no ${applicationName}";
+"Surprise me with ${applicationName}" = "Me surpreenda com o ${applicationName}";

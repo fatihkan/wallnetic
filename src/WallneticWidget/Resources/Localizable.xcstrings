@@ -9,16 +9,46 @@
             "value": "Steuere deine Live-Hintergründe"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Controla tus fondos animados"
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "needs_review",
             "value": "Contrôlez vos fonds d’écran animés"
           }
         },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Controlla i tuoi sfondi animati"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "needs_review",
             "value": "ライブ壁紙を操作"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "라이브 배경화면 제어"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Controle seus papéis de parede animados"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Управляйте живыми обоями"
           }
         },
         "zh-Hans": {
@@ -37,16 +67,46 @@
             "value": "FAVORITEN"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "FAVORITOS"
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "needs_review",
             "value": "FAVORIS"
           }
         },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "PREFERITI"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "needs_review",
             "value": "お気に入り"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "즐겨찾기"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "FAVORITOS"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ИЗБРАННОЕ"
           }
         },
         "zh-Hans": {
@@ -65,16 +125,46 @@
             "value": "Noch keine Favoriten"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aún no hay favoritos"
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "needs_review",
             "value": "Aucun favori pour l’instant"
           }
         },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ancora nessun preferito"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "needs_review",
             "value": "お気に入りはまだありません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "아직 즐겨찾기 없음"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nenhum favorito ainda"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "В избранном пока пусто"
           }
         },
         "zh-Hans": {
@@ -93,13 +183,43 @@
             "value": "Wallnetic"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Wallnetic"
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "needs_review",
             "value": "Wallnetic"
           }
         },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Wallnetic"
+          }
+        },
         "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Wallnetic"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Wallnetic"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Wallnetic"
+          }
+        },
+        "ru": {
           "stringUnit": {
             "state": "needs_review",
             "value": "Wallnetic"
