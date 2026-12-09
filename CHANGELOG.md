@@ -32,6 +32,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   "Насыщенность" broke in the middle of the word.
 - Settings > Display: a resolution reads "1920×1080". It was shown with digit
   grouping ("1,920×1,080"), in English too.
+- Home: under a display without a wallpaper, the second line gives the
+  display's name alone. It used to repeat "No wallpaper selected" after the
+  name, which did not fit beside the Open Library button in Spanish, Italian,
+  Brazilian Portuguese and Russian, nor in English with a long display name.
 
 ## [1.6.0] — Unreleased
 

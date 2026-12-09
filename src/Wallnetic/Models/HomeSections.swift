@@ -22,6 +22,10 @@ struct HomeSections: Equatable {
         let statusDetail: String
         /// The wallpaper failed to load and can be tried again.
         let canRetry: Bool
+        /// No wallpaper is chosen for this display. Its card says so in the
+        /// title, so the line below gives the display's name alone: the
+        /// repeated status did not fit beside the button in most languages.
+        let isUnset: Bool
     }
 
     let desktop: [DesktopItem]
@@ -56,7 +60,8 @@ struct HomeSections: Equatable {
                 statusTitle: status.title,
                 statusSymbol: status.symbol,
                 statusDetail: status.detail,
-                canRetry: status.canRetry
+                canRetry: status.canRetry,
+                isUnset: status.state == .notSet
             )
         }
 

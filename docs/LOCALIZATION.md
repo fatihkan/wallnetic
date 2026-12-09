@@ -203,14 +203,16 @@ changelog: three status hints that no language could translate, the Settings
 sidebar and the Storage sort menu too narrow for longer words, and an effect
 label that broke in the middle of a word.
 
-One thing it found stays: on Home, the line under a display without a
-wallpaper is cut off in Spanish, Italian, Brazilian Portuguese and Russian
+The same look found that on Home the line under a display without a
+wallpaper was cut off in Spanish, Italian, Brazilian Portuguese and Russian
 ("VA1655-FHD · Обои не вы…"), and in English too when the display has a
-long name. The part that is lost repeats the title above it. The welcome
-tour and the Desktop Clock were not looked at in these five languages, and
-two texts reworded after the captures (a Discover description in Brazilian
-Portuguese, a Playlist checkbox in Spanish, Brazilian Portuguese and
-Russian) were not seen on screen again.
+long name. The lost part repeated the title above it, so that line now gives
+the display's name alone.
+
+The welcome tour and the Desktop Clock were not looked at in these five
+languages, and two texts reworded after the captures (a Discover description
+in Brazilian Portuguese, a Playlist checkbox in Spanish, Brazilian Portuguese
+and Russian) were not seen on screen again.
 
 Not looked at in any translation yet: the menu bar menu and the context
 menus, the sheets (preview, trim, optimize, wallpaper packs, import from a
