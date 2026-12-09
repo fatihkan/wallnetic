@@ -58,7 +58,9 @@ Español, Français, Italiano, Português (Brasil), Русский, 日本語, �
 - The App Store listings are separate. The texts for 1.6.0, with a new
   Japanese listing, are in
   [releases/1.6.0-store-listing.md](releases/1.6.0-store-listing.md); they are
-  entered in App Store Connect and go live with the release.
+  entered in App Store Connect and go live with the release. The texts
+  for 1.6.1, with listings in the five new languages, are in
+  [releases/1.6.1-store-listing.md](releases/1.6.1-store-listing.md).
 
 ## Improving a translation
 
