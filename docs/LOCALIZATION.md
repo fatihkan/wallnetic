@@ -188,10 +188,29 @@ dark appearance on macOS 27:
 - the Desktop Clock in German.
 
 Spanish, Italian, Brazilian Portuguese, Russian and Korean (added in 1.6.1)
-have not been looked at on screen yet. Their strings passed the checks a
-script can make: every placeholder kept, every plural form present, no label
-much longer than the English one without a reason. A label that is cut off
-or wraps badly in one of them is a welcome Translation Correction issue.
+were looked at on 2026-12-09 in a Debug build, in the dark appearance on
+macOS 27:
+
+- Home, Library and Discover at a window width of 1,000 points, the top of
+  each;
+- every Settings page, with the long pages scrolled to the end.
+
+Each capture was also read by the Vision framework and compared with the
+English one. A line that ends in an ellipsis in a translation and not in
+English counts as cut off; a label that reads the same as in English counts
+as left untranslated. What this found is fixed in 1.6.1 and listed in the
+changelog: three status hints that no language could translate, the Settings
+sidebar and the Storage sort menu too narrow for longer words, and an effect
+label that broke in the middle of a word.
+
+One thing it found stays: on Home, the line under a display without a
+wallpaper is cut off in Spanish, Italian, Brazilian Portuguese and Russian
+("VA1655-FHD · Обои не вы…"), and in English too when the display has a
+long name. The part that is lost repeats the title above it. The welcome
+tour and the Desktop Clock were not looked at in these five languages, and
+two texts reworded after the captures (a Discover description in Brazilian
+Portuguese, a Playlist checkbox in Spanish, Brazilian Portuguese and
+Russian) were not seen on screen again.
 
 Not looked at in any translation yet: the menu bar menu and the context
 menus, the sheets (preview, trim, optimize, wallpaper packs, import from a

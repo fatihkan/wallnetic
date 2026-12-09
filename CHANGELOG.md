@@ -17,6 +17,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spanish is one translation for every region. It uses the terms of macOS in
   Spanish (Spain) for system things.
 
+### Fixed
+- Three playback status hints stayed in English in every translation: the one
+  under a display without a wallpaper ("Choose a wallpaper from the library.")
+  and the two shown while a video loads. They are translated now.
+- Settings: the sidebar has room for its titles in every language. It came out
+  144 points wide whatever the code asked for, which cut off the longer ones
+  ("Воспроизведение", "Almacenamiento", "Programmazione"). It is 190 points
+  wide now and the window grew by the same amount, so the pages keep their
+  width.
+- Settings > Storage: the sort menu is as wide as its longest option. Its
+  fixed width cut the option off in Spanish and Russian.
+- Settings > Effects: the slider labels have room for the longest translation.
+  "Насыщенность" broke in the middle of the word.
+- Settings > Display: a resolution reads "1920×1080". It was shown with digit
+  grouping ("1,920×1,080"), in English too.
+
 ## [1.6.0] — Unreleased
 
 ### Added

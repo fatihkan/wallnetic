@@ -2343,17 +2343,6 @@
     "%llds": {
       "shouldTranslate": false
     },
-    "%lld×%lld": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "new",
-            "value": "%1$lld×%2$lld"
-          }
-        }
-      },
-      "shouldTranslate": false
-    },
     "'%@' is already in your library": {
       "localizations": {
         "de": {
@@ -9047,6 +9036,64 @@
         }
       }
     },
+    "Choose a wallpaper from the library.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Wähle ein Hintergrundbild aus der Mediathek."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Elige un fondo de la biblioteca."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Choisissez un fond d’écran dans la bibliothèque."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Scegli uno sfondo dalla libreria."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ライブラリから壁紙を選択してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "보관함에서 배경화면을 선택하십시오."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Escolha um papel de parede da biblioteca."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Выберите обои в медиатеке."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "从资料库中选取壁纸。"
+          }
+        }
+      }
+    },
     "Choose a wallpaper…": {
       "localizations": {
         "de": {
@@ -10188,7 +10235,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Papéis de parede selecionados pela comunidade, 4K+"
+            "value": "Curadoria da comunidade, 4K+"
           }
         },
         "ru": {
@@ -36002,7 +36049,7 @@
         "es": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Define una duración para cada elemento"
+            "value": "Definir una duración para cada elemento"
           }
         },
         "fr": {
@@ -36032,13 +36079,13 @@
         "pt-BR": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Defina uma duração para cada item"
+            "value": "Definir uma duração para cada item"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Задайте длительность для каждого элемента"
+            "value": "Задавать длительность для каждого элемента"
           }
         },
         "zh-Hans": {
@@ -40080,6 +40127,64 @@
           "stringUnit": {
             "state": "needs_review",
             "value": "原始文件不会更改。每一步采用视频的最短帧间隔；循环的长度至少为一秒。"
+          }
+        }
+      }
+    },
+    "The player is waiting for video data.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Der Player wartet auf Videodaten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "El reproductor está esperando los datos del vídeo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Le lecteur attend les données vidéo."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Il lettore è in attesa dei dati video."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "プレーヤーがビデオデータを待機中です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "플레이어가 비디오 데이터를 기다리는 중입니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "O reprodutor está aguardando os dados do vídeo."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Проигрыватель ожидает видеоданные."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "播放器正在等待视频数据。"
           }
         }
       }
@@ -45162,6 +45267,64 @@
           "stringUnit": {
             "state": "needs_review",
             "value": "鲜明"
+          }
+        }
+      }
+    },
+    "Waiting for the first video frame.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Warten auf das erste Videobild."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Esperando el primer fotograma del vídeo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "En attente de la première image de la vidéo."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "In attesa del primo fotogramma del video."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ビデオの最初のフレームを待機中です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "비디오의 첫 프레임을 기다리는 중입니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aguardando o primeiro quadro do vídeo."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ожидание первого кадра видео."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "正在等待视频的第一帧。"
           }
         }
       }

@@ -12,6 +12,11 @@ struct SettingsView: View {
 
     private var current: SettingsSection { selection ?? .general }
 
+    /// Fits the longest section title of the ten languages.
+    private static let sidebarWidth: CGFloat = 190
+    /// The width the pages were laid out for.
+    private static let pageWidth: CGFloat = 676
+
     var body: some View {
         NavigationSplitView {
             sidebar
@@ -33,7 +38,7 @@ struct SettingsView: View {
                 .navigationTitle(current.title)
                 .navigationSubtitle(current.tagline)
         }
-        .frame(width: 820, height: 540)
+        .frame(width: Self.sidebarWidth + Self.pageWidth, height: 540)
         .preferredColorScheme(themeManager.appearanceMode.swiftUIColorScheme)
         .onAppear {
             // #228: ensure the app is active/regular so this window can become
@@ -63,7 +68,6 @@ struct SettingsView: View {
             }
         }
         .listStyle(.sidebar)
-        .navigationSplitViewColumnWidth(220)
         .modifier(FixedSidebar())
         .safeAreaInset(edge: .bottom, spacing: 0) {
             Text("Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")")
@@ -73,6 +77,10 @@ struct SettingsView: View {
                 .padding(.horizontal, Space.md)
                 .padding(.vertical, Space.xs)
         }
+        // Last in the chain. Set before the inset it had no effect: the sidebar
+        // came out 144 wide and cut the longer titles off ("Воспроизведение",
+        // "Almacenamiento", "Programmazione").
+        .navigationSplitViewColumnWidth(Self.sidebarWidth)
     }
 
     // MARK: - Detail
