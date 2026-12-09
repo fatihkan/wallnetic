@@ -47,7 +47,10 @@ struct StorageSettingsView: View {
                 Picker("Sort", selection: $largestFirst) {
                     Text("Largest first").tag(true)
                     Text("Name").tag(false)
-                }.frame(width: 205)
+                }
+                // As wide as its longest option: a fixed width cut the options
+                // off in languages with longer words.
+                .fixedSize()
             }
 
             List(videos) { item in

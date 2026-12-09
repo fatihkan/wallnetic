@@ -26,6 +26,9 @@
 		18744CBDB0BD9D39124BA5BA /* Carousel3DGallery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92B6AD451254AF3C55F4100E /* Carousel3DGallery.swift */; };
 		1A4240EA14F4261CBA1F1E54 /* SettingsSubViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02604286446C78C5C8935E45 /* SettingsSubViews.swift */; };
 		1ACE67A285A3AC235ECF7904 /* MLWDecryptorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35A70D71A1BFA621DE839CA5 /* MLWDecryptorTests.swift */; };
+		1CA1AB5A157F392769A27747 /* AppShortcuts.strings in Resources */ = {isa = PBXBuildFile; fileRef = DDE727376F4CBD4B6FA6091B /* AppShortcuts.strings */; };
+		2A8B5DE3A2F6D12A364E6A46 /* AppShortcuts.strings in Resources */ = {isa = PBXBuildFile; fileRef = 87285BA945208D45039792C1 /* AppShortcuts.strings */; };
+		2D41EF58E7A2BBB3CA890058 /* AppShortcuts.strings in Resources */ = {isa = PBXBuildFile; fileRef = 3E899E352FA0F891DF67FF7F /* AppShortcuts.strings */; };
 		AED91EBD5F14A7B1AAFFBD9C /* DownloadedFileTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC400CFB94BBB4069276F909 /* DownloadedFileTests.swift */; };
 		1AEF59FC27860B386A6D7049 /* ErrorReporterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BB04CF2E27DC75B29EE8A67 /* ErrorReporterTests.swift */; };
 		1B480E4A92B2E3538B724AE4 /* WallpaperEffectsManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B86B489A26E64EF63ED72A8 /* WallpaperEffectsManager.swift */; };
@@ -93,6 +96,7 @@
 		DEBA47BF639310501205DE96 /* DesktopClockGlassTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36DBEB4B2CFF5FB3473CE079 /* DesktopClockGlassTests.swift */; };
 		7703F06A17EA8CAC009FAF61 /* DesktopCompanionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7EB8897AB6FDE0CEA66E4E0 /* DesktopCompanionTests.swift */; };
 		426FA5C4FEBA0B8A2383F691 /* WalkingCatTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F050FAAFA321EFC1B1C16A4 /* WalkingCatTests.swift */; };
+		E619384D0E3BA0D2723CBD98 /* AppShortcuts.strings in Resources */ = {isa = PBXBuildFile; fileRef = F5021D8F4D09A1B860759433 /* AppShortcuts.strings */; };
 		E80D1E6461536877490492F5 /* CatModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 018606EC42E03362688326C8 /* CatModelTests.swift */; };
 		61773D343F4EBEEB12FF8AFB /* BatteryPromptService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0187521E8CC2C0BB29CE90D /* BatteryPromptService.swift */; };
 		61B1EC0DBC85801311FA1F2F /* MenuBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B106464A071BF6E736C3272 /* MenuBarView.swift */; };
@@ -247,6 +251,7 @@
 		E8B9B335A9706D2398DC72A2 /* ExceptionCatcher.m in Sources */ = {isa = PBXBuildFile; fileRef = AA91ACE8CEF6E8C6CC8A68B8 /* ExceptionCatcher.m */; };
 		E8D382DBA12D30827F30438C /* WallpaperPreviewLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10A59F0C0AB1AA20C0D4ADD2 /* WallpaperPreviewLayout.swift */; };
 		EA0AA7318BCBE3C944FF48ED /* MLWDecryptor.swift in Sources */ = {isa = PBXBuildFile; fileRef = D290998483830980DF7E2CD5 /* MLWDecryptor.swift */; };
+		F67E8A44F281223F8E5E8501 /* AppShortcuts.strings in Resources */ = {isa = PBXBuildFile; fileRef = 584CF27691AF538B4E50C542 /* AppShortcuts.strings */; };
 		FF1D8B398DD224BCE82EF990 /* DownloadedFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EA022DDA058D85888A21CDA /* DownloadedFile.swift */; };
 		EAB040DBE1DBA4A2060A349D /* DynamicIslandView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDB1C25115998357CDFF95EB /* DynamicIslandView.swift */; };
 		ED316D38B53FDD55FF7D71F2 /* OnboardingDemo.swift in Sources */ = {isa = PBXBuildFile; fileRef = E197E951C55E76BE8FFB2537 /* OnboardingDemo.swift */; };
@@ -330,10 +335,14 @@
 		251ADAE767CEEF99C8A61261 /* WallpaperManagerProtocols.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WallpaperManagerProtocols.swift; sourceTree = "<group>"; };
 		27667809C4669C6BD10F8F20 /* IslandGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandGeometry.swift; sourceTree = "<group>"; };
 		27A9808E1506ACDEF2607AE4 /* DesktopClockCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopClockCoordinator.swift; sourceTree = "<group>"; };
+		3E899E352FA0F891DF67FF7F /* AppShortcuts.strings */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = AppShortcuts.strings; path = it.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
+		584CF27691AF538B4E50C542 /* AppShortcuts.strings */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = AppShortcuts.strings; path = es.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
+		87285BA945208D45039792C1 /* AppShortcuts.strings */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = AppShortcuts.strings; path = "pt-BR.lproj/AppShortcuts.strings"; sourceTree = "<group>"; };
 		B5889BB840FDE9DB176A67A3 /* DesktopCompanionCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopCompanionCoordinator.swift; sourceTree = "<group>"; };
 		8663BB4768B96A98E0CF1790 /* CompanionWalker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionWalker.swift; sourceTree = "<group>"; };
 		A2BDDB96D482F77719350314 /* CatModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatModel.swift; sourceTree = "<group>"; };
 		1DDC9AD7A4857F2275642448 /* CatRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatRenderer.swift; sourceTree = "<group>"; };
+		DDE727376F4CBD4B6FA6091B /* AppShortcuts.strings */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = AppShortcuts.strings; path = ko.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
 		DE5E66FD10086D3B4FDE96A7 /* CatShader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatShader.swift; sourceTree = "<group>"; };
 		2833332B3174CD94D7D62CBB /* DeepLinkHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepLinkHandler.swift; sourceTree = "<group>"; };
 		2954A99CA636BFDEBED1E6A6 /* DesktopClockFormat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopClockFormat.swift; sourceTree = "<group>"; };
@@ -342,6 +351,7 @@
 		2A9660F71829E6C2D5F2B5E6 /* DeepLinkHandlerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepLinkHandlerTests.swift; sourceTree = "<group>"; };
 		2D709F3F20160782C077CAF5 /* OllamaVisionTaggerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OllamaVisionTaggerTests.swift; sourceTree = "<group>"; };
 		2E8268396D1CEA678F2DA4E6 /* DesktopClockView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopClockView.swift; sourceTree = "<group>"; };
+		F5021D8F4D09A1B860759433 /* AppShortcuts.strings */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = AppShortcuts.strings; path = ru.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
 		FD65BD8F5F19B4499773ECD9 /* DesktopClockGlass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopClockGlass.swift; sourceTree = "<group>"; };
 		C503B0749FBA09D3617AC496 /* PeekingCatLayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeekingCatLayer.swift; sourceTree = "<group>"; };
 		B1D2E4B40FCD844F54975DA8 /* WalkingCatLayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalkingCatLayer.swift; sourceTree = "<group>"; };
@@ -901,8 +911,13 @@
 			isa = PBXGroup;
 			children = (
 				E62C8A9372E261924ED5737F /* AppShortcuts.strings */,
+				584CF27691AF538B4E50C542 /* AppShortcuts.strings */,
 				FFA1951C2582949E8949E1CC /* AppShortcuts.strings */,
+				3E899E352FA0F891DF67FF7F /* AppShortcuts.strings */,
 				A9E545229D19A6B866065774 /* AppShortcuts.strings */,
+				DDE727376F4CBD4B6FA6091B /* AppShortcuts.strings */,
+				87285BA945208D45039792C1 /* AppShortcuts.strings */,
+				F5021D8F4D09A1B860759433 /* AppShortcuts.strings */,
 				F607982F443789364E3AFC6D /* AppShortcuts.strings */,
 				BF36E216B5F900C62E824B59 /* Assets.xcassets */,
 				843AD85E0F38C70B7B33DE40 /* Info.plist */,
@@ -1126,8 +1141,13 @@
 				Base,
 				de,
 				en,
+				es,
 				fr,
+				it,
 				ja,
+				ko,
+				"pt-BR",
+				ru,
 				"zh-Hans",
 			);
 			mainGroup = C8908E2BDDC9E1346ADF3F25;
@@ -1164,6 +1184,11 @@
 				B27557A69CFE1317972555AA /* AppShortcuts.strings in Resources */,
 				1B670B06ADFF9B5853F46745 /* AppShortcuts.strings in Resources */,
 				3E3830372736B18B95AEB2EA /* AppShortcuts.strings in Resources */,
+				F67E8A44F281223F8E5E8501 /* AppShortcuts.strings in Resources */,
+				2D41EF58E7A2BBB3CA890058 /* AppShortcuts.strings in Resources */,
+				1CA1AB5A157F392769A27747 /* AppShortcuts.strings in Resources */,
+				2A8B5DE3A2F6D12A364E6A46 /* AppShortcuts.strings in Resources */,
+				E619384D0E3BA0D2723CBD98 /* AppShortcuts.strings in Resources */,
 				284D0925EA9AEC2B302910D1 /* Assets.xcassets in Resources */,
 				E65253060E628BDD6E4F32C4 /* AuroraSample.mp4 in Resources */,
 				B5F8ACB458624D49A06F1E03 /* InfoPlist.xcstrings in Resources */,

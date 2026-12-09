@@ -231,6 +231,8 @@ later.
 
 ### Languages
 - English, German, French, Japanese and Simplified Chinese, from version 1.6.
+- Spanish, Italian, Brazilian Portuguese, Russian and Korean, from version
+  1.6.1.
 - Wallnetic follows your Mac's language. To choose another one, use
   Settings > General > Language.
 - **The translations are open to revision.** They were made with AI

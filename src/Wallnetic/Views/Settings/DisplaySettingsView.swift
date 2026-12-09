@@ -87,7 +87,8 @@ struct ScreenRow: View {
                             .cornerRadius(4)
                     }
                 }
-                Text("\(Int(screen.frame.width))×\(Int(screen.frame.height))")
+                // Verbatim: a localized text would group the digits ("1,920×1,080").
+                Text(verbatim: "\(Int(screen.frame.width))×\(Int(screen.frame.height))")
                     .font(.caption)
                     .foregroundColor(.secondary)
                 if let playbackStatus {

@@ -1,0 +1,16 @@
+/* App Shortcuts phrases in Korean (#351). Made with AI assistance and open to revision:
+   corrections are welcome, see Translations in CONTRIBUTING.md.
+   Each phrase must keep ${applicationName}. The English phrases are in Services/AppShortcuts.swift. */
+
+"Toggle Calm Mode in ${applicationName}" = "${applicationName}에서 차분한 모드 전환";
+
+"Next wallpaper in ${applicationName}" = "${applicationName}에서 다음 배경화면";
+"Change wallpaper in ${applicationName}" = "${applicationName}에서 배경화면 변경";
+"Switch wallpaper in ${applicationName}" = "${applicationName}에서 배경화면 전환";
+
+"Pause wallpaper in ${applicationName}" = "${applicationName}에서 배경화면 일시 정지";
+"Play wallpaper in ${applicationName}" = "${applicationName}에서 배경화면 재생";
+"Toggle ${applicationName}" = "${applicationName} 재생 전환";
+
+"Random wallpaper in ${applicationName}" = "${applicationName}에서 무작위 배경화면";
+"Surprise me with ${applicationName}" = "${applicationName}에서 깜짝 배경화면";

@@ -1,0 +1,16 @@
+/* App Shortcuts phrases in Italian (#351). Made with AI assistance and open to revision:
+   corrections are welcome, see Translations in CONTRIBUTING.md.
+   Each phrase must keep ${applicationName}. The English phrases are in Services/AppShortcuts.swift. */
+
+"Toggle Calm Mode in ${applicationName}" = "Attiva/disattiva la modalità calma in ${applicationName}";
+
+"Next wallpaper in ${applicationName}" = "Sfondo successivo in ${applicationName}";
+"Change wallpaper in ${applicationName}" = "Cambia sfondo in ${applicationName}";
+"Switch wallpaper in ${applicationName}" = "Passa allo sfondo successivo in ${applicationName}";
+
+"Pause wallpaper in ${applicationName}" = "Metti in pausa lo sfondo in ${applicationName}";
+"Play wallpaper in ${applicationName}" = "Riproduci lo sfondo in ${applicationName}";
+"Toggle ${applicationName}" = "Attiva/disattiva ${applicationName}";
+
+"Random wallpaper in ${applicationName}" = "Sfondo casuale in ${applicationName}";
+"Surprise me with ${applicationName}" = "Sorprendimi con ${applicationName}";

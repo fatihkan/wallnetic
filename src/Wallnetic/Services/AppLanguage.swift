@@ -3,11 +3,18 @@ import Foundation
 
 /// The interface languages Wallnetic can be switched to (#351).
 enum AppLanguage: String, CaseIterable, Identifiable {
+    // The order of the menu: English, the other languages in Latin script by
+    // their own names, then Russian, Japanese, Korean and Chinese.
     case system
     case english = "en"
     case german = "de"
+    case spanish = "es"
     case french = "fr"
+    case italian = "it"
+    case brazilianPortuguese = "pt-BR"
+    case russian = "ru"
     case japanese = "ja"
+    case korean = "ko"
     case simplifiedChinese = "zh-Hans"
 
     var id: String { rawValue }
@@ -19,8 +26,13 @@ enum AppLanguage: String, CaseIterable, Identifiable {
         case .system: return String(localized: "System Default")
         case .english: return "English" // l10n:ignore
         case .german: return "Deutsch" // l10n:ignore
+        case .spanish: return "Español" // l10n:ignore
         case .french: return "Français"
+        case .italian: return "Italiano" // l10n:ignore
+        case .brazilianPortuguese: return "Português (Brasil)" // l10n:ignore
+        case .russian: return "Русский"
         case .japanese: return "日本語"
+        case .korean: return "한국어"
         case .simplifiedChinese: return "简体中文"
         }
     }
@@ -33,8 +45,22 @@ enum AppLanguage: String, CaseIterable, Identifiable {
             self = .system
             return
         }
+        // Two choices are a language with a script or a region, so the
+        // language code alone does not name them. This follows what macOS
+        // does with the app's translations: Traditional Chinese and the
+        // Portuguese of Portugal get English, Portuguese without a region
+        // gets the Brazilian translation.
         if first.hasPrefix(AppLanguage.simplifiedChinese.rawValue) {
             self = .simplifiedChinese
+            return
+        }
+        let normalized = first.replacingOccurrences(of: "_", with: "-")
+        if normalized == "pt" || normalized.hasPrefix(AppLanguage.brazilianPortuguese.rawValue) {
+            self = .brazilianPortuguese
+            return
+        }
+        if normalized.hasPrefix("pt-") {
+            self = .system
             return
         }
         let code = first.split(whereSeparator: { $0 == "-" || $0 == "_" }).first.map(String.init) ?? first
