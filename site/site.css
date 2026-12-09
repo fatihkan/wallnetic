@@ -218,6 +218,13 @@ h3 {
 
 .hero .ink { display: inline-block; padding-bottom: 0.08em; }
 
+/* The keyword line is part of the h1 and keeps the look of an eyebrow. */
+.hero h1 .eyebrow {
+  display: block;
+  font-family: var(--font);
+  line-height: 1.5;
+}
+
 .lede {
   max-width: 36rem;
   margin: 22px auto 0;
@@ -279,6 +286,10 @@ h3 {
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.4l2.2 2.2 4.8-5' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 15px no-repeat,
     var(--brand);
 }
+
+.rating-line { margin: 14px 0 0; color: var(--text-2); font-size: 0.9375rem; }
+.rating-line a { color: var(--text); font-weight: 600; text-decoration: none; }
+.rating-line a:hover { text-decoration: underline; }
 
 /* ---------- Stage: the Mac desktop ---------- */
 
