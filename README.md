@@ -89,12 +89,16 @@ Yes. Wallnetic ships a universal binary supporting both Apple Silicon and Intel,
 later.
 
 <p align="center">
-  <img src="docs/assets/1.png" width="49%" alt="Your videos, alive on your desktop">
-  <img src="docs/assets/3.png" width="49%" alt="Every display, its own mood">
+  <img src="docs/assets/1.6/1-home.jpg" width="49%" alt="Home shows what each display is playing: your videos, alive on your desktop">
+  <img src="docs/assets/1.6/2-library.jpg" width="49%" alt="The Library: import your videos, then filter by length, resolution and color">
 </p>
 <p align="center">
-  <img src="docs/assets/4.png" width="49%" alt="Search free wallpaper sites">
-  <img src="docs/assets/6.png" width="49%" alt="Liquid Glass design">
+  <img src="docs/assets/1.6/3-preview.jpg" width="49%" alt="Preview a wallpaper on any display before you apply it">
+  <img src="docs/assets/1.6/4-fit.jpg" width="49%" alt="Fit with Blurred Backdrop fills the screen around portrait and narrow videos">
+</p>
+<p align="center">
+  <img src="docs/assets/1.6/5-rules.jpg" width="49%" alt="Playback Rules: pause for chosen apps, when the Mac is idle, or on low battery">
+  <img src="docs/assets/1.6/6-desktop.jpg" width="49%" alt="An optional Desktop Clock and a walking cat, drawn over your wallpaper">
 </p>
 
 <a href="https://buymeacoffee.com/fatihkan" target="_blank">
