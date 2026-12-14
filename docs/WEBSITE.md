@@ -51,7 +51,7 @@ Below the requirements, the hero shows the App Store rating as plain text with
 a link to the store:
 
 - The figures come from App Store Connect > Ratings and Reviews, with
-  "All Countries or Regions" chosen. On 2026-12-09: 4.4 out of 5, 151 ratings.
+  "All Countries or Regions" chosen. On 2026-12-14: 4.4 out of 5, 156 ratings.
 - Update the line at each release, and whenever the average changes by 0.1.
 - Each country's store page shows only that country's ratings, so the line
   says "worldwide".
