@@ -37,7 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   name, which did not fit beside the Open Library button in Spanish, Italian,
   Brazilian Portuguese and Russian, nor in English with a long display name.
 
-## [1.6.0] — Unreleased
+## [1.6.0] — 2026-12-14
 
 ### Added
 - Preview before applying: Preview… in a wallpaper's context menu, on Home and

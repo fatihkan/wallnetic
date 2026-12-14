@@ -9,7 +9,7 @@
 [![App Store](https://img.shields.io/badge/App%20Store-Download-blue.svg?style=flat&logo=app-store&logoColor=white)](https://apps.apple.com/app/apple-store/id6760347328?pt=119283143&ct=github-readme&mt=8)
 [![CI](https://img.shields.io/github/actions/workflow/status/fatihkan/wallnetic/ci.yml?branch=main&label=CI)](https://github.com/fatihkan/wallnetic/actions)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-1.5.0-blue.svg)](https://github.com/fatihkan/wallnetic/releases/latest)
+[![Version](https://img.shields.io/badge/Version-1.6.0-blue.svg)](https://github.com/fatihkan/wallnetic/releases/latest)
 
 <p align="center">
   <video src="https://github.com/user-attachments/assets/61182f15-1208-4cc5-b37a-d7827e871022" width="800" autoplay loop muted playsinline>
@@ -29,7 +29,7 @@ the content: drag in a local file, browse eight sources from inside the app, or 
 free wallpaper packs made for Wallnetic. That means the library is as good as you want it to be,
 and the app carries none of the content liability that comes with hosting a third-party catalogue.
 
-*Last updated: November 2026 · Current version: 1.5.0*
+*Last updated: December 2026 · Current version: 1.6.0*
 
 ### Is there a Wallpaper Engine for Mac?
 
@@ -268,11 +268,11 @@ later.
 
 | Platform | Download |
 |----------|----------|
-| macOS (Apple Silicon) | [Wallnetic_1.5.0_arm64.dmg](https://github.com/fatihkan/wallnetic/releases/download/v1.5.0/Wallnetic_1.5.0_arm64.dmg) |
-| macOS (Intel) | [Wallnetic_1.5.0_x86_64.dmg](https://github.com/fatihkan/wallnetic/releases/download/v1.5.0/Wallnetic_1.5.0_x86_64.dmg) |
+| macOS (Apple Silicon) | [Wallnetic_1.6.0_arm64.dmg](https://github.com/fatihkan/wallnetic/releases/download/v1.6.0/Wallnetic_1.6.0_arm64.dmg) |
+| macOS (Intel) | [Wallnetic_1.6.0_x86_64.dmg](https://github.com/fatihkan/wallnetic/releases/download/v1.6.0/Wallnetic_1.6.0_x86_64.dmg) |
 
-The DMGs use the same application source and version **1.5.0 (12)** as the App Store release.
-They are ad-hoc signed and not notarized. [SHA-256 checksums](https://github.com/fatihkan/wallnetic/releases/download/v1.5.0/SHA256SUMS.txt) are included with the release.
+The DMGs use the same application source and version **1.6.0 (13)** as the App Store release.
+They are ad-hoc signed and not notarized. [SHA-256 checksums](https://github.com/fatihkan/wallnetic/releases/download/v1.6.0/SHA256SUMS.txt) are included with the release.
 
 > **"Wallnetic is damaged and can't be opened"** &mdash; This happens because the DMG is not notarized by Apple. Run this command in Terminal after dragging Wallnetic to Applications:
 > ```bash
@@ -407,7 +407,7 @@ open Wallnetic.xcodeproj
 - [x] User-requested pauses stay paused across power and session events
 - [x] Native title bars for the main and Settings windows
 
-### v1.5.0 &mdash; Motion Control (current)
+### v1.5.0 &mdash; Motion Control
 - [x] Trim: loop a chosen part of a video without changing the original
 - [x] Optional desktop clock and date on each display's wallpaper
 - [x] Pause After, Calm Mode, playback profiles and optional thermal-aware playback
@@ -416,6 +416,14 @@ open Wallnetic.xcodeproj
 - [x] Welcome-tour sample, Storage settings, optimized copies and optional wallpaper packs
 - [x] Saved Space choices replace automatic per-Space switching
 - [x] HDR, widget clock and Metal aspect-ratio fixes
+
+### v1.6.0 &mdash; New Look and Playback Rules (current)
+- [x] Home shows each display's wallpaper and status; toolbar tabs; Liquid Glass on macOS 26
+- [x] Preview a wallpaper before applying it
+- [x] Fit with Blurred Backdrop scaling
+- [x] Playback Rules for chosen apps, idle time, low battery and the display in use
+- [x] Optional Desktop Companion cat and a Glass style for the Desktop Clock
+- [x] The interface in German, French, Japanese and Simplified Chinese
 
 ### v2.0 &mdash; Planned
 - [ ] AI video generation from text prompts
@@ -431,10 +439,10 @@ open Wallnetic.xcodeproj
 Release notes live in [CHANGELOG.md](CHANGELOG.md), formatted to
 [Keep a Changelog](https://keepachangelog.com/) and [SemVer](https://semver.org/).
 
-Latest: **[1.5.0](CHANGELOG.md#150--2026-11-02)** — loop ranges, an optional
-desktop clock, Pause After, Calm Mode and playback profiles, a daily schedule
-timeline, optional wallpaper packs, and saved Space choices in place of
-automatic per-Space switching.
+Latest: **[1.6.0](CHANGELOG.md#160--2026-12-14)** — a new Home and toolbar
+tabs, a preview before applying, Fit with Blurred Backdrop, Playback Rules, an
+optional desktop cat, a Glass clock style on macOS 26, and the interface in
+German, French, Japanese and Simplified Chinese.
 
 ---
 
