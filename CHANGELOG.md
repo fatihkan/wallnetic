@@ -5,6 +5,94 @@ All notable changes to Wallnetic are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0] — Unreleased
+
+### Added
+- Preview before applying: Preview… in a wallpaper's context menu, on Home and
+  in the Library, opens a sheet that plays the wallpaper as a display would
+  show it, with its loop range, scaling, effects and the Desktop Clock. With
+  several displays, a Display menu picks the shape to preview and the display
+  to apply to. The desktop does not change until Apply.
+- Fit with Blurred Backdrop, a second scaling choice in a wallpaper's context
+  menu. It shows the whole video frame and fills the rest of the display with
+  a blurred, dimmed copy of the same frame: nothing is cropped and there are
+  no black bars. Fill stays the default. The choice is saved for each
+  wallpaper and applies at once, also while playback is paused.
+- Playback Rules in Settings > Playback, five optional rules that are off by
+  default: pause while chosen apps are in front, pause while chosen apps are
+  running, pause when the Mac is idle (1 to 30 minutes), pause on low battery
+  (10% to 50%) and play only on the display in use. A rule holds motion like
+  Calm Mode does: it never changes your own Play or Pause, and the menu bar
+  names the rule that is pausing. No extra permission is needed.
+- Desktop Companion in Settings > Effects, off by default: a cat on every
+  display that shows a live wallpaper. The Peeking Cat looks over the bottom
+  edge: its eyes follow the pointer, it blinks, and it ducks while the pointer
+  is close. The Walking Cat walks along the bottom edge, turns at its ends,
+  stops to look at a pointer that comes near and sits down now and then. Both
+  sleep while playback is paused, and are hidden during sleep, lock and the
+  screen saver. Size and coat can be chosen, and the Peeking Cat's position.
+  The companion sits below desktop icons and windows, lets clicks through and
+  needs no extra permission; with Reduce Motion the eyes still follow and
+  nothing else moves. The artwork is Wallnetic's own: a cat modelled in three
+  dimensions that the app draws itself (docs/DESKTOP_COMPANIONS.md).
+- A Glass style for the Desktop Clock on macOS 26 and later, in Settings >
+  Effects > Desktop Clock > Style: the time and the date are Liquid Glass text
+  and the wallpaper shows through them. Plain stays the default. The clock is
+  plain on macOS 13 to 25 and while Increase Contrast or Reduce Transparency is
+  on, and clock settings from 1.5 are kept. The system draws the glass again
+  as the wallpaper changes; what that costs is not measured
+  (docs/DESKTOP_CLOCK.md).
+- Home shows Recently Used and Recently Added wallpapers.
+- The interface in German, French, Japanese and Simplified Chinese. macOS
+  picks the language from the system's language list and falls back to
+  English. The translations were made with AI assistance and are open to
+  revision: the README says how to report or correct a text.
+- A Language choice in Settings > General: System Default or one of the
+  app's languages. It takes effect after a restart, which the same row
+  offers.
+
+### Changed
+- Home starts with your desktop: what each display is showing, with its
+  playback status, and Retry or Open Library when a wallpaper is missing. The
+  carousel that advanced by itself is gone.
+- Home, Library and Discover are tabs in the window's toolbar, next to Add,
+  Settings and Search.
+- On macOS 26, the app's own surfaces (the now-playing bar, sheets and
+  overlays) use Liquid Glass. On macOS 13 to 25 they keep the earlier look.
+- Settings has a standard sidebar, and buttons and text fields use the
+  system's styles.
+- The menu bar menu holds the essentials: each display's status, the playback
+  profile, Pause, Calm Mode, Next, Open Wallnetic, Settings, Rate and Quit.
+- Neon and glow effects are removed from navigation, cards and Home.
+- The Dynamic Island hangs from the screen's top edge, with ears that flow
+  into the edge. On a MacBook with a notch it is part of the notch; on any
+  other display it is a bar in the middle of the menu bar. It grows open with
+  a spring, takes a glow from the wallpaper's colours, fades instead of
+  growing with Reduce Motion, and gets an outline with Increase Contrast. It
+  steps aside for full-screen apps and does not open by itself while you
+  type. The compact
+  island shows the thumbnail and the playback state; the open card has play
+  or pause, next, Calm Mode, the playback profile and Open Wallnetic.
+- The Desktop Clock is drawn in Wallnetic's language instead of always in
+  English.
+- Counts read correctly for one item, for example "1 file" instead of
+  "1 file(s)".
+
+### Removed
+- Rename, favorite, shuffle and previous on the Dynamic Island. Rename and
+  favorite stay in a wallpaper's context menu.
+
+### Fixed
+- Settings opens as one window. Each request (the toolbar button, the menu
+  bar, the Settings… command) used to open another Settings window.
+- Discover's source descriptions are no longer cut off after one line.
+- A downloaded ZIP is read for what it holds (#369). A ZIP with a video
+  imports that video; a `.mlw` archive imports as before. A Wallpaper Engine
+  scene, web or application package now says that it is not a video, and a
+  ZIP without a video says so, instead of "No .mlw file found in ZIP
+  archive". A failed Discover download shows the same message as one from
+  the in-app browser; it used to fail silently.
+
 ## [1.5.0] — 2026-11-02
 
 ### Added

@@ -17,6 +17,10 @@ protocol WallpaperRenderer: AnyObject {
     /// range applied (`true`) or fell back to the full video (`false`). Nil
     /// when there was no range, or while an edit waits for the next resume.
     var trimOutcome: (url: URL, applied: Bool)? { get }
+    /// The scaling of the video about to be loaded. Called before `loadVideo`.
+    func prepareScaling(_ scaling: WallpaperScaling)
+    /// An edit to the loaded video's scaling, shown without a reload.
+    func applyScaling(_ scaling: WallpaperScaling)
     func play()
     func pause()
     func stop()
@@ -50,6 +54,11 @@ extension WallpaperRenderer {
     }
 
     var trimOutcome: (url: URL, applied: Bool)? { nil }
+
+    /// A renderer without a blurred backdrop keeps filling the display. The
+    /// AVPlayer renderer is one: its video layer cannot be drawn twice.
+    func prepareScaling(_ scaling: WallpaperScaling) {}
+    func applyScaling(_ scaling: WallpaperScaling) {}
 }
 
 // Conform VideoRenderer to the protocol
@@ -79,6 +88,7 @@ class DesktopWindowController {
     private var durationTimer: Timer?
     private var durationSettingsObserver: AnyCancellable?
     private var calmSettingsObserver: AnyCancellable?
+    private var displayRuleObserver: AnyCancellable?
     private let desktopClearMonitor = DesktopClearMonitor()
     private var reportedPlaying: Bool?
     private var reportedDurationPause: Bool?
@@ -103,16 +113,24 @@ class DesktopWindowController {
     private var playbackActivity: NSObjectProtocol?
     private let trimStore: PlaybackTrimStore
     private var trimObserver: AnyCancellable?
+    private let scalingStore: WallpaperScalingStore
+    private var scalingObserver: AnyCancellable?
     /// The optional desktop clock (#311). It only receives values.
     private let clock: DesktopClockCoordinator
+    /// The optional desktop companion (#370). It receives the same values.
+    private let companion: DesktopCompanionCoordinator
     /// Makes a display's renderer; tests pass spies.
     private let makeRenderer: (_ useMetal: Bool) -> WallpaperRenderer
 
-    init(trimStore: PlaybackTrimStore = .shared, clock: DesktopClockCoordinator = DesktopClockCoordinator(),
+    init(trimStore: PlaybackTrimStore = .shared, scalingStore: WallpaperScalingStore = .shared,
+         clock: DesktopClockCoordinator = DesktopClockCoordinator(),
+         companion: DesktopCompanionCoordinator = DesktopCompanionCoordinator(),
          makeRenderer: @escaping (_ useMetal: Bool) -> WallpaperRenderer = DesktopWindowController.defaultRenderer) {
         self.useMetalRenderer = WallpaperManager.shared.useMetalRenderer
         self.trimStore = trimStore
+        self.scalingStore = scalingStore
         self.clock = clock
+        self.companion = companion
         self.makeRenderer = makeRenderer
         setupDesktopWindows()
         setupEffectsObserver()
@@ -120,10 +138,21 @@ class DesktopWindowController {
         trimObserver = trimStore.$trims.dropFirst().sink { [weak self] trims in
             self?.applyTrimEdits(trims)
         }
+        scalingObserver = scalingStore.$scalings.dropFirst().sink { [weak self] scalings in
+            self?.applyScalingEdits(scalings)
+        }
         durationPlayback.onChange = { [weak self] in self?.refreshPlaybackLifecycle() }
-        calmSettingsObserver = CalmPlaybackSettings.shared.$state
-            .map(\.holds).removeDuplicates().sink { [weak self] holds in
+        // Calm Mode, the thermal hold and the playback rules (#350) are
+        // holds of one set: releasing one never releases another.
+        calmSettingsObserver = CalmPlaybackSettings.shared.$state.map(\.holds)
+            .combineLatest(PlaybackRulesMonitor.shared.$holds)
+            .map { $0.union($1) }
+            .removeDuplicates().sink { [weak self] holds in
                 self?.durationPlayback.setHolds(holds)
+            }
+        displayRuleObserver = PlaybackRulesMonitor.shared.$inactiveDisplays
+            .removeDuplicates().sink { [weak self] displays in
+                self?.durationPlayback.setInactiveDisplays(displays)
             }
         durationSettingsObserver = PauseAfterSettings.shared.$preferences.sink { [weak self] preferences in
             self?.durationPlayback.updatePreferences(preferences)
@@ -202,8 +231,10 @@ class DesktopWindowController {
         // Create and attach video renderer (Metal or AVFoundation based)
         let renderer = makeRenderer(useMetalRenderer)
 
+        let contentFrame = NSRect(origin: .zero, size: screen.frame.size)
         window.contentView = Self.wallpaperContent(rendererView: renderer.rendererView, size: screen.frame.size,
-                                                   clockView: clock.makeView(for: displayID, frame: NSRect(origin: .zero, size: screen.frame.size)))
+                                                   companionView: companion.makeView(for: displayID, frame: contentFrame),
+                                                   clockView: clock.makeView(for: displayID, frame: contentFrame))
         renderer.onBecameReady = { [weak self] in
             self?.revealDesktopWindow(for: displayID)
         }
@@ -212,11 +243,7 @@ class DesktopWindowController {
         renderer.playbackMonitor.onChange = { [weak self] in self?.refreshPlaybackLifecycle() }
 
         // Create effect overlay view
-        let effectOverlay = NSView(frame: NSRect(origin: .zero, size: screen.frame.size))
-        effectOverlay.autoresizingMask = [.width, .height]
-        effectOverlay.wantsLayer = true
-        effectOverlay.layer?.zPosition = 100
-        renderer.rendererView.addSubview(effectOverlay)
+        let effectOverlay = Self.makeEffectOverlay(in: renderer.rendererView, size: screen.frame.size)
         effectOverlays[displayID] = effectOverlay
 
         // Store references
@@ -225,7 +252,7 @@ class DesktopWindowController {
         performanceBindings[displayID] = PerformanceManager.shared.bind(to: renderer)
 
         // Apply current effects
-        applyEffectsToOverlay(effectOverlay)
+        Self.applyOverlayEffects(to: effectOverlay)
 
         // Park the window off the desktop until a frame exists. orderFront
         // of an empty opaque surface is a black screen; alpha=0 keeps it
@@ -233,7 +260,7 @@ class DesktopWindowController {
         window.alphaValue = 0
         window.orderFront(nil)
 
-        let rendererName = useMetalRenderer ? "Metal" : "AVFoundation"
+        let rendererName = useMetalRenderer ? "Metal" : "AVFoundation" // l10n:ignore
         Log.window.debug("Created window for: \(screen.localizedName, privacy: .public) using \(rendererName, privacy: .public) renderer")
     }
 
@@ -244,8 +271,10 @@ class DesktopWindowController {
     /// A wallpaper window's content: the renderer view, with the clock as its
     /// last sibling. The clock then sits above the video and the effect
     /// overlay (a subview of the renderer view), outside the renderer's
-    /// filtered layer, so wallpaper effects never alter it.
-    static func wallpaperContent(rendererView: NSView, size: NSSize, clockView: NSView) -> NSView {
+    /// filtered layer, so wallpaper effects never alter it. A companion view
+    /// goes between the two, for the same reason, and under the clock.
+    static func wallpaperContent(rendererView: NSView, size: NSSize, companionView: NSView? = nil,
+                                 clockView: NSView) -> NSView {
         let container = NSView(frame: NSRect(origin: .zero, size: size))
         container.autoresizingMask = [.width, .height]
         container.wantsLayer = true
@@ -253,6 +282,11 @@ class DesktopWindowController {
         rendererView.autoresizingMask = [.width, .height]
         rendererView.wantsLayer = true
         container.addSubview(rendererView)
+        if let companionView {
+            companionView.frame = container.bounds
+            companionView.autoresizingMask = [.width, .height]
+            container.addSubview(companionView)
+        }
         clockView.frame = container.bounds
         clockView.autoresizingMask = [.width, .height]
         container.addSubview(clockView)
@@ -329,6 +363,7 @@ class DesktopWindowController {
             // frame (or every looper item swap) as a visible twitch.
             // The renderer keeps the previous player until the next item is
             // ready, which is the hitch-free swap.
+            renderer.prepareScaling(scalingStore.scaling(for: url))
             renderer.loadVideo(url: url, trim: trimStore.trim(for: url))
             durationPlayback.setWallpaper(url, renderer: renderer, on: s,
                                           preferences: PauseAfterSettings.shared.preferences)
@@ -360,6 +395,14 @@ class DesktopWindowController {
     private func applyTrimEdits(_ trims: [String: PlaybackTrim]) {
         for (id, url) in screenWallpaperURLs {
             renderers[id]?.applyTrim(PlaybackTrimStore.trim(for: url, in: trims))
+        }
+    }
+
+    /// A scaling edit redraws the displays showing that video. It never
+    /// reloads a player, so playback, Pause After and Trim carry on.
+    private func applyScalingEdits(_ scalings: [String: WallpaperScaling]) {
+        for (id, url) in screenWallpaperURLs {
+            renderers[id]?.applyScaling(WallpaperScalingStore.scaling(for: url, in: scalings))
         }
     }
 
@@ -415,6 +458,7 @@ class DesktopWindowController {
             var reasons = restrictions
             reasons.append(contentsOf: durationPlayback.holds.map(\.pauseReason))
             if durationPlayback.isManuallyPaused { reasons.append(.manual) }
+            if durationPlayback.inactiveDisplays.contains(id) { reasons.append(.otherDisplay) }
             if durationPlayback.isExpired(on: id) { reasons.append(.timer) }
             clockDisplays.append(.init(id: id, hasPresentedFrame: renderer.hasPresentedFrame, reasons: reasons))
             return DisplayPlaybackStatus(id: id, displayName: screen.localizedName,
@@ -423,6 +467,7 @@ class DesktopWindowController {
         }
         // The clock reads the same reasons, plus whether a frame is shown.
         clock.update(clockDisplays)
+        companion.update(clockDisplays)
         guard statuses != reportedStatuses else { return }
         reportedStatuses = statuses
         onDisplayStatusesChanged?(statuses)
@@ -474,7 +519,7 @@ class DesktopWindowController {
                 .suddenTerminationDisabled,
                 .automaticTerminationDisabled
             ],
-            reason: "Live wallpaper playback"
+            reason: "Live wallpaper playback" // l10n:ignore
         )
     }
 
@@ -596,6 +641,7 @@ class DesktopWindowController {
             performanceBindings.removeValue(forKey: id)
             effectOverlays.removeValue(forKey: id)
             clock.removeView(for: id)
+            companion.removeView(for: id)
             screenWallpaperURLs.removeValue(forKey: id)
             lastPlaybackTimes.removeValue(forKey: id)
             frozenSampleCounts.removeValue(forKey: id)
@@ -612,6 +658,7 @@ class DesktopWindowController {
                 ? WallpaperManager.shared.wallpaper(for: screen)?.url : currentWallpaperURL
             if let url, let renderer = renderers[id] {
                 screenWallpaperURLs[id] = url
+                renderer.prepareScaling(scalingStore.scaling(for: url))
                 renderer.loadVideo(url: url, trim: trimStore.trim(for: url))
                 durationPlayback.setWallpaper(url, renderer: renderer, on: id,
                                               preferences: PauseAfterSettings.shared.preferences)
@@ -635,38 +682,52 @@ class DesktopWindowController {
     /// Applies current effects to all screen overlays
     func applyEffects() {
         for (displayID, overlay) in effectOverlays {
-            applyEffectsToOverlay(overlay)
-            // Apply blur to the renderer view's layer
-            if let renderer = renderers[displayID] {
-                let effects = WallpaperEffectsManager.shared
-                let layer = renderer.filterLayer ?? renderer.rendererView.layer
-
-                // Build combined filter array for the video layer
-                var filters: [CIFilter] = []
-
-                // Brightness + Contrast + Saturation
-                if let colorFilter = CIFilter(name: "CIColorControls") {
-                    colorFilter.setValue(effects.brightness, forKey: kCIInputBrightnessKey)
-                    colorFilter.setValue(effects.contrast, forKey: kCIInputContrastKey)
-                    colorFilter.setValue(effects.saturation, forKey: kCIInputSaturationKey)
-                    filters.append(colorFilter)
-                }
-
-                // Blur applied to the video content itself (not backgroundFilters)
-                if effects.blur > 0 {
-                    if let blurFilter = CIFilter(name: "CIGaussianBlur") {
-                        blurFilter.setValue(effects.blur, forKey: kCIInputRadiusKey)
-                        filters.append(blurFilter)
-                    }
-                }
-
-                layer?.filters = effects.hasActiveEffects ? filters : []
-            }
+            Self.applyOverlayEffects(to: overlay)
+            if let renderer = renderers[displayID] { Self.applyVideoEffects(to: renderer) }
         }
     }
 
+    /// The view tint and vignette are drawn into: a subview of the renderer
+    /// view, above the video. The preview stage builds the same one (#349).
+    static func makeEffectOverlay(in rendererView: NSView, size: NSSize) -> NSView {
+        let overlay = NSView(frame: NSRect(origin: .zero, size: size))
+        overlay.autoresizingMask = [.width, .height]
+        overlay.wantsLayer = true
+        overlay.layer?.zPosition = 100
+        rendererView.addSubview(overlay)
+        return overlay
+    }
+
+    /// Brightness, contrast, saturation and blur, on the layer that shows
+    /// the video pixels.
+    static func applyVideoEffects(to renderer: WallpaperRenderer) {
+        let effects = WallpaperEffectsManager.shared
+        let layer = renderer.filterLayer ?? renderer.rendererView.layer
+
+        // Build combined filter array for the video layer
+        var filters: [CIFilter] = []
+
+        // Brightness + Contrast + Saturation
+        if let colorFilter = CIFilter(name: "CIColorControls") {
+            colorFilter.setValue(effects.brightness, forKey: kCIInputBrightnessKey)
+            colorFilter.setValue(effects.contrast, forKey: kCIInputContrastKey)
+            colorFilter.setValue(effects.saturation, forKey: kCIInputSaturationKey)
+            filters.append(colorFilter)
+        }
+
+        // Blur applied to the video content itself (not backgroundFilters)
+        if effects.blur > 0 {
+            if let blurFilter = CIFilter(name: "CIGaussianBlur") {
+                blurFilter.setValue(effects.blur, forKey: kCIInputRadiusKey)
+                filters.append(blurFilter)
+            }
+        }
+
+        layer?.filters = effects.hasActiveEffects ? filters : []
+    }
+
     /// Applies tint and vignette overlay effects
-    private func applyEffectsToOverlay(_ overlay: NSView) {
+    static func applyOverlayEffects(to overlay: NSView) {
         let effects = WallpaperEffectsManager.shared
         guard let layer = overlay.layer else { return }
 
@@ -704,11 +765,14 @@ class DesktopWindowController {
 
     func cleanup() {
         clock.cleanup()
+        companion.cleanup()
         statusObservers.removeAll()
         trimObserver = nil
+        scalingObserver = nil
         onDisplayStatusesChanged = nil
         durationSettingsObserver = nil
         calmSettingsObserver = nil
+        displayRuleObserver = nil
         durationTimer?.invalidate()
         durationTimer = nil
         desktopClearMonitor.stop()

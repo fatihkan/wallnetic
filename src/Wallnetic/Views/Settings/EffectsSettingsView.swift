@@ -4,6 +4,7 @@ import SwiftUI
 struct EffectsSettingsView: View {
     @ObservedObject private var effects = WallpaperEffectsManager.shared
     @ObservedObject private var clock = DesktopClockSettings.shared
+    @ObservedObject private var companion = DesktopCompanionSettings.shared
 
     var body: some View {
         Form {
@@ -21,16 +22,16 @@ struct EffectsSettingsView: View {
 
             // Adjustments
             Section("Adjustments") {
-                sliderRow("Brightness", icon: "sun.max", value: $effects.brightness,
+                sliderRow(String(localized: "Brightness"), icon: "sun.max", value: $effects.brightness,
                           range: -0.5...0.5, defaultValue: 0)
 
-                sliderRow("Contrast", icon: "circle.lefthalf.filled", value: $effects.contrast,
+                sliderRow(String(localized: "Contrast"), icon: "circle.lefthalf.filled", value: $effects.contrast,
                           range: 0.5...2.0, defaultValue: 1.0)
 
-                sliderRow("Saturation", icon: "paintpalette", value: $effects.saturation,
+                sliderRow(String(localized: "Saturation"), icon: "paintpalette", value: $effects.saturation,
                           range: 0...2.0, defaultValue: 1.0)
 
-                sliderRow("Blur", icon: "aqi.medium", value: $effects.blur,
+                sliderRow(String(localized: "Blur"), icon: "aqi.medium", value: $effects.blur,
                           range: 0...20, defaultValue: 0)
             }
 
@@ -41,7 +42,7 @@ struct EffectsSettingsView: View {
                 if effects.tintEnabled {
                     ColorPicker("Tint Color", selection: tintColorBinding)
 
-                    sliderRow("Opacity", icon: "drop.halffull", value: $effects.tintOpacity,
+                    sliderRow(String(localized: "Opacity"), icon: "drop.halffull", value: $effects.tintOpacity,
                               range: 0...0.8, defaultValue: 0.3)
                 }
             }
@@ -51,7 +52,7 @@ struct EffectsSettingsView: View {
                 Toggle("Enable Vignette", isOn: $effects.vignetteEnabled)
 
                 if effects.vignetteEnabled {
-                    sliderRow("Intensity", icon: "circle.dashed", value: $effects.vignetteIntensity,
+                    sliderRow(String(localized: "Intensity"), icon: "circle.dashed", value: $effects.vignetteIntensity,
                               range: 0...2.0, defaultValue: 0.5)
                 }
             }
@@ -67,8 +68,40 @@ struct EffectsSettingsView: View {
                     Picker("Size", selection: clockBinding(\.size)) {
                         ForEach(DesktopClockSettings.Size.allCases) { Text($0.title).tag($0) }
                     }
+                    // The Glass style (#382) needs macOS 26.
+                    if DesktopClockView.supportsGlass {
+                        Picker("Style", selection: clockBinding(\.style)) {
+                            ForEach(DesktopClockSettings.Style.allCases) { Text($0.title).tag($0) }
+                        }
+                    }
                 }
-                Text("Drawn in English on the live wallpaper of every display, below desktop icons, with your region's date and time format. The lock screen and Mission Control do not show it.")
+                Text("Drawn on the live wallpaper of every display, below desktop icons, in Wallnetic's language with your region's date and time format. The lock screen and Mission Control do not show it.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            // Desktop companion (#370): like the clock, not an effect.
+            Section("Desktop Companion") {
+                Toggle("Show companion", isOn: companionBinding(\.isEnabled))
+                if companion.preferences.isEnabled {
+                    Picker("Companion", selection: companionBinding(\.character)) {
+                        ForEach(DesktopCompanionSettings.Character.allCases) { Text($0.title).tag($0) }
+                    }
+                    // The walking cat has the whole bottom edge.
+                    if companion.preferences.character == .peekingCat {
+                        Picker("Position", selection: companionBinding(\.position)) {
+                            ForEach(DesktopCompanionSettings.Position.allCases) { Text($0.title).tag($0) }
+                        }
+                    }
+                    Picker("Size", selection: companionBinding(\.size)) {
+                        ForEach(DesktopCompanionSettings.Size.allCases) { Text($0.title).tag($0) }
+                    }
+                    Picker("Coat", selection: companionBinding(\.coat)) {
+                        ForEach(DesktopCompanionSettings.Coat.allCases) { Text($0.title).tag($0) }
+                    }
+                }
+                companionCaption
                     .font(.caption)
                     .foregroundColor(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -102,6 +135,21 @@ struct EffectsSettingsView: View {
     private func clockBinding<Value>(_ keyPath: WritableKeyPath<DesktopClockSettings.Preferences, Value>) -> Binding<Value> {
         Binding(get: { clock.preferences[keyPath: keyPath] },
                 set: { value in clock.update { $0[keyPath: keyPath] = value } })
+    }
+
+    /// What the chosen companion does, under its controls.
+    private var companionCaption: Text {
+        switch companion.preferences.character {
+        case .peekingCat:
+            return Text("A cat looks over the bottom edge of every display that shows a live wallpaper. Its eyes follow the pointer while the wallpaper plays, and it sleeps while playback is paused. It sits below desktop icons and windows.")
+        case .walkingCat:
+            return Text("A cat walks along the bottom edge of every display that shows a live wallpaper. It stops to look at the pointer, sits down now and then, and sleeps while playback is paused. It stays below desktop icons, windows and the Dock.")
+        }
+    }
+
+    private func companionBinding<Value>(_ keyPath: WritableKeyPath<DesktopCompanionSettings.Preferences, Value>) -> Binding<Value> {
+        Binding(get: { companion.preferences[keyPath: keyPath] },
+                set: { value in companion.update { $0[keyPath: keyPath] = value } })
     }
 
     private func presetButton(_ preset: WallpaperEffectsManager.EffectPreset) -> some View {

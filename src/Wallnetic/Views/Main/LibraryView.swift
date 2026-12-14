@@ -1,28 +1,87 @@
 import SwiftUI
 
-/// Explore tab with glass filter chips and glow cards
-struct ExploreView: View {
+/// Order of the library when no search is active. Search keeps relevance.
+enum LibrarySort: String, CaseIterable, Identifiable {
+    case newest = "Newest"
+    case oldest = "Oldest"
+    case nameAZ = "Name (A–Z)"
+    case nameZA = "Name (Z–A)"
+    case largest = "Largest"
+    case longest = "Longest"
+
+    var id: String { rawValue }
+
+    /// The name in the Sort menu. The raw value is only an identifier.
+    var title: String {
+        switch self {
+        case .newest: return String(localized: "Newest")
+        case .oldest: return String(localized: "Oldest")
+        case .nameAZ: return String(localized: "Name (A–Z)")
+        case .nameZA: return String(localized: "Name (Z–A)")
+        case .largest: return String(localized: "Largest")
+        case .longest: return String(localized: "Longest")
+        }
+    }
+
+    func apply(to wallpapers: [Wallpaper]) -> [Wallpaper] {
+        switch self {
+        case .newest: return wallpapers.sorted { $0.dateAdded > $1.dateAdded }
+        case .oldest: return wallpapers.sorted { $0.dateAdded < $1.dateAdded }
+        case .nameAZ: return wallpapers.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+        case .nameZA: return wallpapers.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedDescending }
+        case .largest: return wallpapers.sorted { $0.fileSize > $1.fileSize }
+        case .longest: return wallpapers.sorted { ($0.duration ?? 0) > ($1.duration ?? 0) }
+        }
+    }
+}
+
+/// The Library section: search, filters, color and sort over the whole
+/// library (#343 B2; it absorbed the former Explore and Popular tabs).
+struct LibraryView: View {
     @EnvironmentObject var wallpaperManager: WallpaperManager
     @Binding var searchText: String
 
-    @State private var selectedCategory: String = "All"
-    @State private var hoveredCategory: String?
+    @State private var selectedCategory: Category = .all
+    @State private var hoveredCategory: Category?
     @State private var viewMode: ViewMode = .grid
     @State private var selectedColor: ColorCategory?
+    @State private var sort: LibrarySort = .newest
+
+    private var isSearching: Bool {
+        !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
 
     enum ViewMode: String {
         case grid, list, carousel3D
 
         var label: String {
             switch self {
-            case .grid: return "Grid view"
-            case .list: return "List view"
-            case .carousel3D: return "Gallery view"
+            case .grid: return String(localized: "Grid view")
+            case .list: return String(localized: "List view")
+            case .carousel3D: return String(localized: "Gallery view")
             }
         }
     }
 
-    private let categories = ["All", "Favorites", "Recent", "Long", "Short", "HD", "4K"]
+    /// The filter chips. The case identifies the filter; `title` is what
+    /// the chip shows, in the app's language.
+    enum Category: String, CaseIterable, Identifiable {
+        case all, favorites, recent, long, short, hd, uhd
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .all: return String(localized: "All")
+            case .favorites: return String(localized: "Favorites")
+            case .recent: return String(localized: "Recent")
+            case .long: return String(localized: "Long")
+            case .short: return String(localized: "Short")
+            case .hd: return "HD" // l10n:ignore
+            case .uhd: return "4K" // l10n:ignore
+            }
+        }
+    }
 
     private let columns = [
         GridItem(.adaptive(minimum: 200, maximum: 280), spacing: 14)
@@ -33,21 +92,21 @@ struct ExploreView: View {
         var result = wallpaperManager.searchWallpapers(query: searchText)
 
         switch selectedCategory {
-        case "Favorites":
+        case .all:
+            break
+        case .favorites:
             result = result.filter { $0.isFavorite }
-        case "Recent":
+        case .recent:
             let week = Date().addingTimeInterval(-7 * 24 * 60 * 60)
             result = result.filter { $0.dateAdded > week }
-        case "Long":
+        case .long:
             result = result.filter { ($0.duration ?? 0) > 10 }
-        case "Short":
+        case .short:
             result = result.filter { $0.duration.map { $0 >= 0 && $0 <= 10 } ?? false }
-        case "HD":
+        case .hd:
             result = result.filter { ($0.resolution?.width ?? 0) >= 1920 && ($0.resolution?.width ?? 0) < 3840 }
-        case "4K":
+        case .uhd:
             result = result.filter { ($0.resolution?.width ?? 0) >= 3840 }
-        default:
-            break
         }
 
         // Color filter
@@ -55,7 +114,7 @@ struct ExploreView: View {
             result = result.filter { $0.colorCategory == colorFilter }
         }
 
-        return result
+        return isSearching ? result : sort.apply(to: result)
     }
 
     var body: some View {
@@ -71,7 +130,7 @@ struct ExploreView: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                if selectedCategory != "All" || selectedColor != nil || !searchText.isEmpty {
+                if selectedCategory != .all || selectedColor != nil || !searchText.isEmpty {
                     Button("Reset filters", action: resetFilters)
                         .buttonStyle(.bordered)
                         .controlSize(.small)
@@ -83,7 +142,7 @@ struct ExploreView: View {
             // Glass filter bar
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
-                    ForEach(categories, id: \.self) { category in
+                    ForEach(Category.allCases) { category in
                         filterChip(category)
                     }
                 }
@@ -132,8 +191,8 @@ struct ExploreView: View {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .help(cat.rawValue.capitalized)
-                        .accessibilityLabel("\(cat.rawValue.capitalized) wallpapers")
+                        .help(cat.title)
+                        .accessibilityLabel("Color: \(cat.title)")
                         .accessibilityAddTraits(selectedColor == cat ? [.isSelected] : [])
                     }
                 }
@@ -153,15 +212,27 @@ struct ExploreView: View {
 
             // Results count + view mode toggle
             HStack {
-                Text("\(results.count)")
+                // One sentence per count, so a translation can place the number.
+                let count = Text("\(results.count)")
                     .font(.system(size: 12, weight: .bold, design: .monospaced))
                     .foregroundColor(.accentColor)
-                +
-                Text(results.count == 1 ? " wallpaper" : " wallpapers")
+                let label = results.count == 1 ? Text("\(count) wallpaper") : Text("\(count) wallpapers")
+                label
                     .font(.system(size: 12))
                     .foregroundColor(.primary.opacity(0.55))
 
                 Spacer()
+
+                Picker("Sort", selection: $sort) {
+                    ForEach(LibrarySort.allCases) { option in
+                        Text(option.title).tag(option)
+                    }
+                }
+                .pickerStyle(.menu)
+                .fixedSize()
+                .controlSize(.small)
+                .disabled(isSearching)
+                .help(isSearching ? "Search results are ordered by relevance" : "Sort the library")
 
                 // View mode toggle
                 HStack(spacing: 4) {
@@ -224,7 +295,7 @@ struct ExploreView: View {
     }
 
     private func resetFilters() {
-        selectedCategory = "All"
+        selectedCategory = .all
         selectedColor = nil
         searchText = ""
     }
@@ -272,7 +343,7 @@ struct ExploreView: View {
     // MARK: - Filter Chip
 
     @ViewBuilder
-    private func filterChip(_ category: String) -> some View {
+    private func filterChip(_ category: Category) -> some View {
         let isSelected = selectedCategory == category
         let isHovered = hoveredCategory == category
 
@@ -281,7 +352,7 @@ struct ExploreView: View {
                 selectedCategory = category
             }
         } label: {
-            Text(category)
+            Text(category.title)
                 .font(.system(size: 12, weight: isSelected ? .bold : .medium))
                 .foregroundColor(isSelected ? .primary : .primary.opacity(isHovered ? 0.85 : 0.7))
                 .padding(.horizontal, 14)
@@ -299,7 +370,6 @@ struct ExploreView: View {
                         }
                     }
                 )
-                .neonGlow(.accentColor, isActive: isSelected, radius: 6)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
@@ -319,6 +389,7 @@ struct ExploreCard: View {
     @State private var isLoadingThumbnail = true
     @State private var isHovering = false
     @State private var renamingWallpaper: Wallpaper?
+    @State private var previewingWallpaper: Wallpaper?
     @State private var renameText = ""
 
     var body: some View {
@@ -363,7 +434,6 @@ struct ExploreCard: View {
                                         Circle()
                                             .fill(.pink.opacity(0.8))
                                     )
-                                    .neonGlow(.pink, isActive: true, radius: 4)
                                     .padding(6)
                             }
                             Spacer()
@@ -392,7 +462,7 @@ struct ExploreCard: View {
                         .transition(.opacity)
                     }
                 }
-                .glowCard(isHovering: isHovering, cornerRadius: 10)
+                .cardHighlight(isHovering: isHovering, cornerRadius: 10)
                 .scaleEffect(isHovering ? 1.03 : 1.0)
             }
             .buttonStyle(.plain)
@@ -415,11 +485,12 @@ struct ExploreCard: View {
         .onHover { h in isHovering = h }
         .staggered(index: index)
         .contextMenu {
-            WallpaperContextMenu(wallpaper: wallpaper, onRename: {
+            WallpaperContextMenu(wallpaper: wallpaper, onPreview: { previewingWallpaper = wallpaper }, onRename: {
                 renameText = wallpaper.displayName
                 renamingWallpaper = wallpaper
             })
         }
+        .sheet(item: $previewingWallpaper) { WallpaperPreviewSheet(wallpaper: $0) }
         .sheet(item: $renamingWallpaper) { wp in
             RenameWallpaperSheet(wallpaper: wp, title: $renameText, onSave: { newTitle in
                 wallpaperManager.renameWallpaper(wp, to: newTitle)
@@ -441,6 +512,7 @@ struct ExploreListRow: View {
     @State private var thumbnail: NSImage?
     @State private var isLoadingThumbnail = true
     @State private var isHovering = false
+    @State private var previewingWallpaper: Wallpaper?
 
     var body: some View {
         HStack(spacing: 12) {
@@ -514,8 +586,9 @@ struct ExploreListRow: View {
         .onHover { h in withAnimation(Anim.hover) { isHovering = h } }
         .onTapGesture(count: 2) { wallpaperManager.setWallpaper(wallpaper) }
         .contextMenu {
-            WallpaperContextMenu(wallpaper: wallpaper)
+            WallpaperContextMenu(wallpaper: wallpaper, onPreview: { previewingWallpaper = wallpaper })
         }
+        .sheet(item: $previewingWallpaper) { WallpaperPreviewSheet(wallpaper: $0) }
         .task {
             thumbnail = await wallpaper.generateThumbnail(size: CGSize(width: 160, height: 90))?.image
             isLoadingThumbnail = false

@@ -29,6 +29,24 @@ final class WindowPresentationTests: XCTestCase {
     }
 
     @MainActor
+    func testSettingsRequestsFindTheOpenSettingsWindowOnly() {
+        let router = WindowManager()
+        let main = makeWindow()
+        let settings = makeWindow()
+        defer { main.close(); settings.close() }
+        router.registerMainWindow(main)
+        XCTAssertNil(router.settingsWindow(in: [main, settings]), "No Settings window is open yet")
+
+        router.registerSettingsWindow(settings)
+        XCTAssertTrue(router.settingsWindow(in: [main, settings]) === settings)
+        XCTAssertTrue(router.mainWindow(in: [main, settings]) === main, "Settings is never taken for the main window")
+        XCTAssertNil(WindowManager().settingsWindow(in: [main, settings]), "Membership belongs to this router")
+
+        settings.close()
+        XCTAssertNil(router.settingsWindow(in: [main, settings]), "A closed Settings window is not reused")
+    }
+
+    @MainActor
     func testClosedMainWindowIsNotReusedEvenWhileAppKitRetainsIt() {
         let router = WindowManager()
         let main = makeWindow()
@@ -139,6 +157,45 @@ final class WindowPresentationTests: XCTestCase {
             let buttonInWindow = button.convert(button.bounds, to: nil)
             XCTAssertFalse(contentInWindow.intersects(buttonInWindow), "Native controls must not share the SwiftUI content area")
         }
+    }
+
+    /// The main window has a system toolbar. On macOS 26 its content runs
+    /// under that toolbar; on earlier systems it keeps the #237 title bar.
+    @MainActor
+    func testToolbarWindowFollowsTheSystemAndKeepsItsControls() throws {
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 900, height: 600),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            backing: .buffered, defer: false
+        )
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        window.toolbar = NSToolbar(identifier: "test-toolbar")
+        WindowChrome.configureAppWindow(window, hostsToolbar: true)
+        WindowChrome.configureAppWindow(window, hostsToolbar: true)
+
+        let floats = WindowChrome.toolbarFloatsOverContent
+        XCTAssertEqual(window.styleMask.contains(.fullSizeContentView), floats)
+        XCTAssertEqual(window.titlebarAppearsTransparent, floats)
+        XCTAssertTrue(window.isOpaque)
+        for type in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+            let button = try XCTUnwrap(window.standardWindowButton(type))
+            XCTAssertFalse(button.isHidden)
+            XCTAssertGreaterThan(button.alphaValue, 0)
+        }
+    }
+
+    /// Settings names its page in the title bar; the main window's tabs do
+    /// that job, so its title stays hidden.
+    @MainActor
+    func testOnlyAWindowThatAsksForItShowsItsTitle() {
+        let settings = makeWindow()
+        let main = makeWindow()
+        defer { settings.close(); main.close() }
+        WindowChrome.configureAppWindow(settings, hostsToolbar: true, showsTitle: true)
+        WindowChrome.configureAppWindow(main, hostsToolbar: true)
+        XCTAssertEqual(settings.titleVisibility, .visible)
+        XCTAssertEqual(main.titleVisibility, .hidden)
     }
 
     @MainActor

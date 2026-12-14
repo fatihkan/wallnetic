@@ -33,11 +33,11 @@ enum WallpaperScheduleError: LocalizedError {
     case invalidRange, overlap(String, String), invalidDuration, tooManyItems, invalidData
     var errorDescription: String? {
         switch self {
-        case .invalidRange: return "Enter valid times. Start and end must differ; use 00:00–24:00 for a full day."
-        case .overlap(let a, let b): return "\(a) overlaps \(b). Move a boundary or choose a different time."
-        case .invalidDuration: return "Each duration must be between 1 and 86,400 seconds."
-        case .tooManyItems: return "Use at most 96 daily ranges or 500 playlist items."
-        case .invalidData: return "Saved settings could not be read. The original data has been kept."
+        case .invalidRange: return String(localized: "Enter valid times. Start and end must differ; use 00:00–24:00 for a full day.")
+        case .overlap(let a, let b): return String(localized: "\(a) overlaps \(b). Move a boundary or choose a different time.")
+        case .invalidDuration: return String(localized: "Each duration must be between 1 and 86,400 seconds.")
+        case .tooManyItems: return String(localized: "Use at most 96 daily ranges or 500 playlist items.")
+        case .invalidData: return String(localized: "Saved settings could not be read. The original data has been kept.")
         }
     }
 }
@@ -121,12 +121,15 @@ struct DailyScheduleDocument: Codable {
         var hours = zip(slots, fallback).map { (defaults.object(forKey: "tod.\($0.0)Hour") as? Int) ?? $0.1 }
         let valid = hours.allSatisfy { (0..<24).contains($0) } && zip(hours, hours.dropFirst()).allSatisfy { $0 < $1 }
         if !valid { hours = fallback }
+        // The first names of the four ranges. They are the user's to rename.
+        let names = [String(localized: "Morning"), String(localized: "Afternoon"),
+                     String(localized: "Evening"), String(localized: "Night")]
         let ranges = slots.indices.map { i in
-            DailyWallpaperRange(name: slots[i].capitalized, startMinute: hours[i] * 60,
+            DailyWallpaperRange(name: names[i], startMinute: hours[i] * 60,
                                 endMinute: hours[(i + 1) % 4] * 60,
                                 wallpaperPath: defaults.string(forKey: "tod.\(slots[i])WallpaperPath") ?? "")
         }
-        return Self(ranges: ranges, migrationNotice: valid ? nil : "The previous start times were invalid or out of order. Default times were restored; all wallpaper selections were kept.")
+        return Self(ranges: ranges, migrationNotice: valid ? nil : String(localized: "The previous start times were invalid or out of order. Default times were restored; all wallpaper selections were kept."))
     }
 }
 

@@ -13,12 +13,12 @@ final class DesktopClockSettings: ObservableObject {
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .topLeading: return "Top Left"
-            case .topCenter: return "Top Center"
-            case .center: return "Center"
-            case .bottomLeading: return "Bottom Left"
-            case .bottomCenter: return "Bottom Center"
-            case .bottomTrailing: return "Bottom Right"
+            case .topLeading: return String(localized: "Top Left")
+            case .topCenter: return String(localized: "Top Center")
+            case .center: return String(localized: "Center")
+            case .bottomLeading: return String(localized: "Bottom Left")
+            case .bottomCenter: return String(localized: "Bottom Center")
+            case .bottomTrailing: return String(localized: "Bottom Right")
             }
         }
     }
@@ -27,13 +27,33 @@ final class DesktopClockSettings: ObservableObject {
         case small, medium, large
 
         var id: String { rawValue }
-        var title: String { rawValue.capitalized }
+        var title: String {
+            switch self {
+            case .small: return String(localized: "Small")
+            case .medium: return String(localized: "Medium")
+            case .large: return String(localized: "Large")
+            }
+        }
         /// Time text size as a share of the display's visible height.
         var timeFraction: Double {
             switch self {
             case .small: return 0.06
             case .medium: return 0.09
             case .large: return 0.13
+            }
+        }
+    }
+
+    /// How the time is drawn. Glass needs macOS 26 or later
+    /// (`DesktopClockView.supportsGlass`); elsewhere the clock stays plain.
+    enum Style: String, Codable, CaseIterable, Identifiable {
+        case plain, glass
+
+        var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .plain: return String(localized: "Plain")
+            case .glass: return String(localized: "Glass")
             }
         }
     }
@@ -45,6 +65,7 @@ final class DesktopClockSettings: ObservableObject {
         var showDate = true
         var position: Position = .topCenter
         var size: Size = .medium
+        var style: Style = .plain
     }
 
     @Published private(set) var preferences: Preferences
@@ -63,5 +84,19 @@ final class DesktopClockSettings: ObservableObject {
         guard next != preferences, let data = try? JSONEncoder().encode(next) else { return }
         defaults.set(data, forKey: Self.storageKey)
         preferences = next
+    }
+}
+
+extension DesktopClockSettings.Preferences {
+    /// Preferences stored before the clock had styles hold none and keep the
+    /// plain one with everything else they hold. A style this version does
+    /// not know is plain as well.
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        showClock = try values.decode(Bool.self, forKey: .showClock)
+        showDate = try values.decode(Bool.self, forKey: .showDate)
+        position = try values.decode(DesktopClockSettings.Position.self, forKey: .position)
+        size = try values.decode(DesktopClockSettings.Size.self, forKey: .size)
+        style = ((try? values.decodeIfPresent(DesktopClockSettings.Style.self, forKey: .style)) ?? nil) ?? .plain
     }
 }

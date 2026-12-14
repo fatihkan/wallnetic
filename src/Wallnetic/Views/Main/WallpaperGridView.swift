@@ -270,13 +270,13 @@ struct WallpaperCard: View {
 
                 Divider().background(Surface.hairline)
 
-                metadataRow("Resolution", value: wallpaper.formattedResolution)
-                metadataRow("Duration", value: LoopRangeStatus.durationText(loopStatus, duration: wallpaper.duration))
+                metadataRow(String(localized: "Resolution"), value: wallpaper.formattedResolution)
+                metadataRow(String(localized: "Duration"), value: LoopRangeStatus.durationText(loopStatus, duration: wallpaper.duration))
                 if loopStatus == .notApplied {
-                    metadataRow("Loop", value: "Trim not applied")
+                    metadataRow(String(localized: "Loop"), value: String(localized: "Trim not applied"))
                 }
-                metadataRow("File Size", value: wallpaper.formattedFileSize)
-                metadataRow("Added", value: wallpaper.dateAdded.formatted(.dateTime.month().day().year()))
+                metadataRow(String(localized: "File Size"), value: wallpaper.formattedFileSize)
+                metadataRow(String(localized: "Added"), value: wallpaper.dateAdded.formatted(.dateTime.month().day().year()))
 
                 if wallpaper.isFavorite {
                     HStack(spacing: 4) {
@@ -335,6 +335,7 @@ struct WallpaperContextMenu: View {
     let wallpaper: Wallpaper
     @ObservedObject private var optimizedCopies = OptimizedCopyStore.shared
     @ObservedObject private var trims = PlaybackTrimStore.shared
+    @ObservedObject private var scalings = WallpaperScalingStore.shared
     @ObservedObject private var spaceManager = SpaceWallpaperManager.shared
     var onPreview: (() -> Void)? = nil
     var onOptimize: (() -> Void)? = nil
@@ -352,7 +353,7 @@ struct WallpaperContextMenu: View {
             Button {
                 onPreview()
             } label: {
-                Label("Preview", systemImage: "eye")
+                Label("Preview…", systemImage: "eye")
             }
         }
 
@@ -392,6 +393,19 @@ struct WallpaperContextMenu: View {
                 } label: { Label("Remove Trim", systemImage: "arrow.uturn.backward") }
             }
         }
+        // How the video sits on a display of another shape (#348). The
+        // AVPlayer renderer always fills, so the choice is offered with Metal.
+        if wallpaperManager.useMetalRenderer {
+            Picker("Scaling", selection: Binding(
+                get: { scalings.scaling(for: wallpaper.url) },
+                set: { scalings.setScaling($0, for: wallpaper.url) }
+            )) {
+                ForEach(WallpaperScaling.allCases) { scaling in
+                    Text(scaling.title).tag(scaling)
+                }
+            }
+        }
+
         if let path = optimizedCopies.originalPath(for: wallpaper.url) {
             if let original = wallpaperManager.wallpapers.first(where: { $0.url.standardizedFileURL == URL(fileURLWithPath: path).standardizedFileURL }) {
                 Button { wallpaperManager.setWallpaper(original) } label: { Label("Use Original Video", systemImage: "arrow.uturn.backward") }
@@ -469,7 +483,7 @@ struct SelectedWallpaperBar: View {
 
             Spacer()
 
-            WallneticButton.primary("Apply", icon: "play.fill") {
+            WallneticButton.primary(String(localized: "Apply"), icon: "play.fill") {
                 wallpaperManager.setWallpaper(wallpaper)
             }
         }
@@ -509,7 +523,9 @@ struct AsyncThumbnailView: View {
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
-        .task {
+        // Keyed by the file, so a view that stays on screen while its
+        // wallpaper changes (a display tile, the now-playing bar) reloads.
+        .task(id: wallpaper.url) {
             thumbnail = await wallpaper.generateThumbnail(size: size)?.image
         }
     }
@@ -558,7 +574,7 @@ struct RenameWallpaperSheet: View {
     }
 
     var body: some View {
-        WallneticSheet(title: "Rename Wallpaper", icon: "play.rectangle.fill", width: 400) {
+        WallneticSheet(title: String(localized: "Rename Wallpaper"), icon: "play.rectangle.fill", width: 400) {
             VStack(alignment: .leading, spacing: 10) {
                 Text("DISPLAY NAME")
                     .font(.system(size: 9, weight: .heavy, design: .monospaced))
@@ -592,7 +608,7 @@ struct RenameWallpaperSheet: View {
         } footer: {
             WallneticButton.cancel { onCancel() }
             Spacer()
-            WallneticButton.primary("Save", icon: "checkmark", isEnabled: !trimmed.isEmpty) {
+            WallneticButton.primary(String(localized: "Save"), icon: "checkmark", isEnabled: !trimmed.isEmpty) {
                 onSave(title)
             }
         }

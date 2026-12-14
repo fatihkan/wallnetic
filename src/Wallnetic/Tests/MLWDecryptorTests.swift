@@ -37,7 +37,7 @@ final class MLWDecryptorTests: XCTestCase {
     func testZIPStoredContainerStillDecrypts() throws {
         let (container, plaintext) = try fixture()
         let archive = zipEntry(payload: container, expandedSize: UInt32(container.count), method: 0)
-        XCTAssertEqual(try MLWDecryptor.decryptFromZIP(data: archive), plaintext)
+        XCTAssertEqual(try DownloadedFile.video(inArchive: archive).data, plaintext)
     }
 
     func testZIPDeflatedContainerStillDecrypts() throws {
@@ -53,7 +53,7 @@ final class MLWDecryptorTests: XCTestCase {
         XCTAssertGreaterThan(count, 0)
         compressed.count = count
         let archive = zipEntry(payload: compressed, expandedSize: UInt32(container.count), method: 8)
-        XCTAssertEqual(try MLWDecryptor.decryptFromZIP(data: archive), plaintext)
+        XCTAssertEqual(try DownloadedFile.video(inArchive: archive).data, plaintext)
     }
 
     func testZIPRejectsOversizedAndEmptyDeflateHeaders() {

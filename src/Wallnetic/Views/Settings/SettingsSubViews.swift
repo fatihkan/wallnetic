@@ -41,7 +41,7 @@ struct NotificationSettingsView: View {
                                     .foregroundColor(.accentColor)
                                     .frame(width: 24)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(type.rawValue)
+                                    Text(type.rawValue) // l10n:ignore (this view is not shown anywhere)
                                     Text(type.description)
                                         .font(.caption)
                                         .foregroundColor(.secondary)
@@ -80,7 +80,7 @@ struct AppearanceSettingsView: View {
                                 .foregroundColor(mode == .dark ? .purple : (mode == .light ? .orange : .accentColor))
                                 .frame(width: 24)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(mode.rawValue)
+                                Text(mode.title)
                                 Text(descriptionFor(mode))
                                     .font(.caption)
                                     .foregroundColor(.secondary)
@@ -94,7 +94,7 @@ struct AppearanceSettingsView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(mode.rawValue)
+                    .accessibilityLabel(mode.title)
                     .accessibilityValue(descriptionFor(mode))
                     .accessibilityAddTraits(themeManager.appearanceMode == mode ? [.isSelected] : [])
                 }
@@ -105,9 +105,9 @@ struct AppearanceSettingsView: View {
 
     private func descriptionFor(_ mode: AppearanceMode) -> String {
         switch mode {
-        case .system: return "Follow system appearance"
-        case .light: return "Always use light mode"
-        case .dark: return "Always use dark mode"
+        case .system: return String(localized: "Follow system appearance")
+        case .light: return String(localized: "Always use light mode")
+        case .dark: return String(localized: "Always use dark mode")
         }
     }
 }
@@ -124,6 +124,7 @@ struct GeneralSettingsView: View {
     @AppStorage("island.enabled") private var islandEnabled = false
     @AppStorage("globalHotkeysEnabled") private var globalHotkeysEnabled = false
     @AppStorage("nowPlayingOverlay.enabled") private var nowPlayingEnabled = false
+    @ObservedObject private var language = AppLanguageSettings.shared
 
     var body: some View {
         Form {
@@ -159,9 +160,27 @@ struct GeneralSettingsView: View {
                         if newValue { DynamicIslandController.shared.show() }
                         else { DynamicIslandController.shared.hide() }
                     }
-                    .help("Show wallpaper controls in a floating pill at the top of the screen")
+                    .help("Show wallpaper controls at the notch, or at the top edge of a display without one")
                 Toggle("Global Hotkeys", isOn: $globalHotkeysEnabled)
                     .help("⌘⇧→ Next, ⌘⇧← Prev, ⌘⇧P Play/Pause, ⌘⇧R Random (restart required)")
+            }
+            Section {
+                Picker("Language", selection: Binding(get: { language.selection }, set: { language.select($0) })) {
+                    ForEach(AppLanguage.allCases) { choice in
+                        Text(choice.title).tag(choice)
+                    }
+                }
+                .help("The language of Wallnetic's interface. System Default follows your Mac's language list.")
+                if language.needsRestart {
+                    HStack {
+                        Text("Restart Wallnetic to use the new language.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Restart Now") { AppLanguageSettings.relaunch() }
+                            .controlSize(.small)
+                    }
+                }
             }
             Section("Getting Started") {
                 Button("Show welcome tour and sample") { showingOnboarding = true }
@@ -242,12 +261,13 @@ struct PlaybackSettingsView: View {
                 }
                 .help("Clears saved battery-mode choice so the prompt appears again.")
             }
+            PlaybackRulesSettingsView(settings: .shared)
             PauseAfterSettingsView()
             CalmPlaybackSettingsView(settings: .shared)
             Section("Performance") {
                 Picker("Playback profile", selection: $performance.mode) {
                     ForEach(PerformanceManager.PerformanceMode.allCases, id: \.self) { mode in
-                        Label(mode.rawValue, systemImage: mode.icon).tag(mode)
+                        Label(mode.title, systemImage: mode.icon).tag(mode)
                     }
                 }
                 Text(performance.mode.description)

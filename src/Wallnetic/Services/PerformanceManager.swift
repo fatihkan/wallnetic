@@ -11,6 +11,15 @@ final class PerformanceManager: ObservableObject {
         case balanced = "Balanced"
         case battery = "Battery Saver"
 
+        /// The name in the interface. The raw value is stored and stays in English.
+        var title: String {
+            switch self {
+            case .quality: return String(localized: "Quality")
+            case .balanced: return String(localized: "Balanced")
+            case .battery: return String(localized: "Battery Saver")
+            }
+        }
+
         var icon: String {
             switch self {
             case .quality: return "sparkles"
@@ -21,9 +30,9 @@ final class PerformanceManager: ObservableObject {
 
         var description: String {
             switch self {
-            case .quality: return "Metal: up to 60 frames per second for smoother motion."
-            case .balanced: return "Metal: up to 30 frames per second for everyday playback."
-            case .battery: return "Metal: up to 15 frames per second with less fluid motion."
+            case .quality: return String(localized: "Metal: up to 60 frames per second for smoother motion.")
+            case .balanced: return String(localized: "Metal: up to 30 frames per second for everyday playback.")
+            case .battery: return String(localized: "Metal: up to 15 frames per second with less fluid motion.")
             }
         }
 

@@ -6,7 +6,7 @@
 [![Swift](https://img.shields.io/badge/Swift-5.9+-F05138.svg?style=flat&logo=swift&logoColor=white)](https://swift.org/)
 [![SwiftUI](https://img.shields.io/badge/SwiftUI-blue.svg?style=flat&logo=swift&logoColor=white)](https://developer.apple.com/xcode/swiftui/)
 [![Metal](https://img.shields.io/badge/Metal-GPU-8E8E93.svg?style=flat&logo=apple)](https://developer.apple.com/metal/)
-[![App Store](https://img.shields.io/badge/App%20Store-Download-blue.svg?style=flat&logo=app-store&logoColor=white)](https://apps.apple.com/app/id6760347328?mt=12)
+[![App Store](https://img.shields.io/badge/App%20Store-Download-blue.svg?style=flat&logo=app-store&logoColor=white)](https://apps.apple.com/app/apple-store/id6760347328?pt=119283143&ct=github-readme&mt=8)
 [![CI](https://img.shields.io/github/actions/workflow/status/fatihkan/wallnetic/ci.yml?branch=main&label=CI)](https://github.com/fatihkan/wallnetic/actions)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Version](https://img.shields.io/badge/Version-1.5.0-blue.svg)](https://github.com/fatihkan/wallnetic/releases/latest)
@@ -154,7 +154,11 @@ later.
 - Real-time CIFilter effects on video layer
 - [Desktop clock](docs/DESKTOP_CLOCK.md): an optional clock and date on
   each display's wallpaper, below desktop icons, in English with your region's
-  date and time format
+  date and time format, with glass text as a choice on macOS 26
+- [Desktop companion](docs/DESKTOP_COMPANIONS.md): an optional cat on each
+  display's wallpaper, with no extra permission. One looks over the bottom
+  edge and follows the pointer with its eyes; the other walks along it, stops
+  to look at the pointer and sits down now and then
 
 ### Daily Schedule
 - [Daily wallpaper schedule](docs/WALLPAPER_SCHEDULE.md) on a timeline in Settings > Schedule,
@@ -225,6 +229,16 @@ later.
   app is in front. Ordinary windows covering the desktop do not pause playback.
 - Async image caching
 
+### Languages
+- English, German, French, Japanese and Simplified Chinese, from version 1.6.
+- Wallnetic follows your Mac's language. To choose another one, use
+  Settings > General > Language.
+- **The translations are open to revision.** They were made with AI
+  assistance and not every line has been read by a native speaker. If
+  something reads wrong, is cut off or was left in English, open a
+  [Translation Correction](https://github.com/fatihkan/wallnetic/issues/new?template=translation.md)
+  issue, or correct it yourself: see [Translations](CONTRIBUTING.md#translations).
+
 ---
 
 ## Installation
@@ -240,8 +254,8 @@ later.
 
 ### Mac App Store
 
-<a href="https://apps.apple.com/app/id6760347328?mt=12">
-  <img src="https://developer.apple.com/assets/elements/badges/download-on-the-mac-app-store.svg" alt="Download on the Mac App Store" height="50">
+<a href="https://apps.apple.com/app/apple-store/id6760347328?pt=119283143&amp;ct=github-readme&amp;mt=8">
+  <img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-mac-app-store/black/en-us" alt="Download on the Mac App Store" height="50">
 </a>
 
 ### Direct Download
@@ -434,7 +448,7 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 
 **Fatih Kan**
 
-- Website: [github.com/fatihkan/wallnetic](https://github.com/fatihkan/wallnetic)
+- Website: [wallnetic.app](https://wallnetic.app)
 - GitHub: [@fatihkan](https://github.com/fatihkan)
 - Twitter: [@KanFatih](https://twitter.com/KanFatih)
 

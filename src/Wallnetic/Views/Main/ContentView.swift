@@ -11,7 +11,6 @@ struct ContentView: View {
     @State private var isImporting = false
     @State private var showingPhotosImport = false
     @State private var searchText = ""
-    @State private var scrollOffset: CGFloat = 0
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = false
     @AppStorage("hasSeenDesktopHint") private var hasSeenDesktopHint = false
     @State private var showingOnboarding = false
@@ -23,15 +22,6 @@ struct ContentView: View {
     var body: some View {
         ZStack {
             VStack(spacing: 0) {
-                TopNavigationBar(
-                    selectedTab: $selectedTab,
-                    searchText: $searchText,
-                    isImporting: $isImporting,
-                    showingPhotosImport: $showingPhotosImport,
-                    isScrolled: scrollOffset > 50
-                )
-                .zIndex(10)
-
                 // Download progress bar
                 if !downloadManager.downloads.isEmpty {
                     DownloadProgressBar(downloads: downloadManager.downloads)
@@ -44,7 +34,7 @@ struct ContentView: View {
                 // which is when the misconception arises.
                 if hasCompletedOnboarding && !hasSeenDesktopHint && !wallpaperManager.wallpapers.isEmpty {
                     DesktopKeepsPlayingHint(
-                        openSettings: { openWindow(id: "settings") },
+                        openSettings: { WindowManager.shared.showSettingsWindow { openWindow(id: "settings") } },
                         dismiss: {
                             withAnimation(.easeOut(duration: Anim.medium)) { hasSeenDesktopHint = true }
                         }
@@ -65,20 +55,26 @@ struct ContentView: View {
                             }
                     } else {
                         switch selectedTab {
-                        case .home:
-                            HomeView()
-                        case .explore:
-                            ExploreView(searchText: $searchText)
-                        case .popular:
-                            PopularView()
+                        case .library:
+                            LibraryView(searchText: $searchText)
                         default:
-                            HomeView()
+                            HomeView(onOpenLibrary: { selectedTab = .library })
                         }
                     }
                 }
             }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                NowPlayingBar()
+            }
         }
         .ambientStage()
+        .toolbar { toolbarContent }
+        .searchable(text: $searchText, placement: .toolbar, prompt: "Search wallpapers")
+        .modifier(SearchFocusShortcut())
+        // Search runs over the library, so typing anywhere shows Library.
+        .onChange(of: searchText) { text in
+            if !text.isEmpty, selectedTab != .library { selectedTab = .library }
+        }
         .preferredColorScheme(themeManager.appearanceMode.swiftUIColorScheme)
         .fileImporter(
             isPresented: $isImporting,
@@ -110,12 +106,16 @@ struct ContentView: View {
             if pendingImports > 0 {
                 HStack(spacing: Space.sm) {
                     ProgressView().controlSize(.small)
-                    Text("Importing \(pendingImports) file(s)…")
+                    Text("Importing \(pendingImports) files…")
                         .font(Typo.body)
                 }
                 .padding(Space.md)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Radius.control))
+                .adaptiveGlass(in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous)) {
+                    RoundedRectangle(cornerRadius: Radius.control, style: .continuous).fill(.regularMaterial)
+                }
                 .padding(Space.lg)
+                // Clear the now-playing bar.
+                .padding(.bottom, wallpaperManager.currentWallpaper == nil ? 0 : NowPlayingBar.reservedHeight)
             }
         }
         .frame(minWidth: 900, minHeight: 600)
@@ -152,6 +152,53 @@ struct ContentView: View {
         }
         .onChange(of: wallpaperManager.currentWallpaper) { newWp in
             dynamicAccent.applyFrom(wallpaper: newWp)
+        }
+    }
+
+    // MARK: - Toolbar
+
+    /// One glass toolbar on macOS 26 (a unified toolbar earlier): the
+    /// sections in the middle, then Add and Settings before the search field.
+    /// It replaced a hand-built bar under the title bar (#343 B2).
+    @ToolbarContentBuilder
+    private var toolbarContent: some ToolbarContent {
+        ToolbarItem(placement: .principal) {
+            Picker("Section", selection: $selectedTab) {
+                ForEach(NavigationTab.allCases) { tab in
+                    Text(tab.title).tag(tab)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(width: 270)
+            .help("Home, your library, or wallpaper sources to browse")
+        }
+
+        ToolbarItemGroup(placement: .primaryAction) {
+            Menu {
+                Button {
+                    isImporting = true
+                } label: {
+                    Label("Import video file…", systemImage: "film")
+                }
+                .keyboardShortcut("i", modifiers: .command)
+
+                Button {
+                    showingPhotosImport = true
+                } label: {
+                    Label("Create from Photos…", systemImage: "photo.on.rectangle.angled")
+                }
+            } label: {
+                Label("Add Wallpaper", systemImage: "plus")
+            }
+            .help("Add a wallpaper")
+
+            Button {
+                WindowManager.shared.showSettingsWindow { openWindow(id: "settings") }
+            } label: {
+                Label("Settings", systemImage: "gearshape")
+            }
+            .help("Settings")
         }
     }
 
@@ -194,7 +241,7 @@ struct ContentView: View {
                 Task { @MainActor in
                     let url = (item as? URL) ?? (item as? Data).flatMap { URL(dataRepresentation: $0, relativeTo: nil) }
                     guard let url else {
-                        importError = error?.localizedDescription ?? "The dropped file could not be read. Try importing it with the file picker."
+                        importError = error?.localizedDescription ?? String(localized: "The dropped file could not be read. Try importing it with the file picker.")
                         return
                     }
                     await importFiles([url])
@@ -310,16 +357,17 @@ struct DownloadProgressBar: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 6)
             .background(
+                // The share of the bar that is filled shows the progress.
                 GeometryReader { geo in
-                    ZStack(alignment: .leading) {
-                        Rectangle().fill(Surface.glassControl)
-                        Rectangle()
-                            .fill(Color.accentColor.opacity(0.15))
-                            .frame(width: geo.size.width * totalProgress)
-                            .animation(.easeInOut(duration: 0.3), value: totalProgress)
-                    }
+                    Rectangle()
+                        .fill(Color.accentColor.opacity(0.15))
+                        .frame(width: geo.size.width * totalProgress)
+                        .animation(.easeInOut(duration: 0.3), value: totalProgress)
                 }
             )
+            .adaptiveGlass(in: Rectangle()) {
+                Rectangle().fill(Surface.glassControl)
+            }
         }
     }
 }
@@ -338,7 +386,6 @@ struct DesktopKeepsPlayingHint: View {
             Image(systemName: "sparkles.tv.fill")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundColor(.accentColor)
-                .neonGlow(.accentColor, isActive: true, radius: 6)
 
             VStack(alignment: .leading, spacing: 1) {
                 Text("Your wallpaper plays on the desktop — closing this window won't stop it.")
@@ -369,14 +416,16 @@ struct DesktopKeepsPlayingHint: View {
         .padding(.horizontal, Space.md)
         .padding(.vertical, Space.xs + 2)
         .background(
+            Rectangle().fill(LinearGradient(
+                colors: [Color.accentColor.opacity(0.10), .clear],
+                startPoint: .leading, endPoint: .trailing))
+        )
+        .adaptiveGlass(in: Rectangle()) {
             ZStack {
                 Rectangle().fill(.ultraThinMaterial)
                 Rectangle().fill(Surface.glassControl)
-                Rectangle().fill(LinearGradient(
-                    colors: [Color.accentColor.opacity(0.10), .clear],
-                    startPoint: .leading, endPoint: .trailing))
             }
-        )
+        }
         .overlay(alignment: .bottom) {
             Rectangle().fill(Surface.hairline).frame(height: 0.5)
         }

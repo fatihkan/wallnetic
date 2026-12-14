@@ -28,6 +28,7 @@ final class DesktopClockCoordinator {
     private let timeZone: () -> TimeZone
     private let geometry: (CGDirectDisplayID) -> Geometry?
     private let wantsBackdrop: () -> Bool
+    private let supportsGlass: () -> Bool
     private var preferences: DesktopClockSettings.Preferences
     private var views: [CGDirectDisplayID: DesktopClockView] = [:]
     private var displays: [Display] = []
@@ -50,6 +51,7 @@ final class DesktopClockCoordinator {
         let height: CGFloat
         let requested: CGFloat
         let backdrop: Bool
+        let glass: Bool
         let locale: String
         let timePattern: String
         let showsDate: Bool
@@ -61,7 +63,8 @@ final class DesktopClockCoordinator {
          locale: @escaping () -> Locale = { .autoupdatingCurrent },
          timeZone: @escaping () -> TimeZone = { .autoupdatingCurrent },
          geometry: @escaping (CGDirectDisplayID) -> Geometry? = DesktopClockCoordinator.screenGeometry,
-         wantsBackdrop: @escaping () -> Bool = DesktopClockCoordinator.accessibilityWantsBackdrop) {
+         wantsBackdrop: @escaping () -> Bool = DesktopClockCoordinator.accessibilityWantsBackdrop,
+         supportsGlass: @escaping () -> Bool = { DesktopClockView.supportsGlass }) {
         self.settings = settings
         self.scheduler = scheduler
         self.now = now
@@ -69,6 +72,7 @@ final class DesktopClockCoordinator {
         self.timeZone = timeZone
         self.geometry = geometry
         self.wantsBackdrop = wantsBackdrop
+        self.supportsGlass = supportsGlass
         preferences = settings.preferences
         // `@Published` emits before it stores, so use the emitted value.
         settingsObserver = settings.$preferences.dropFirst().sink { [weak self] next in
@@ -163,10 +167,14 @@ final class DesktopClockCoordinator {
 
     private func content(_ text: Text, geometry: Geometry) -> DesktopClockView.Content {
         let visible = DesktopClockLayout.visibleRect(screenFrame: geometry.frame, visibleFrame: geometry.visibleFrame)
+        // Glass is transparency: Increase Contrast and Reduce Transparency
+        // keep the plain clock on its backdrop, as does a system without glass.
+        let backdrop = wantsBackdrop()
         var content = DesktopClockView.Content(
             time: text.time, date: text.date,
             fontSize: max(12, (visible.height * CGFloat(preferences.size.timeFraction)).rounded()),
-            position: preferences.position, visibleRect: visible, scale: geometry.scale, backdrop: wantsBackdrop())
+            position: preferences.position, visibleRect: visible, scale: geometry.scale, backdrop: backdrop,
+            glass: preferences.style == .glass && !backdrop && supportsGlass())
         content.fontSize = fittedFontSize(for: content, locale: text.locale)
         return content
     }
@@ -175,11 +183,12 @@ final class DesktopClockCoordinator {
     /// date of this locale fit the visible area.
     private func fittedFontSize(for content: DesktopClockView.Content, locale: Locale) -> CGFloat {
         let key = FitKey(width: content.visibleRect.width, height: content.visibleRect.height,
-                         requested: content.fontSize, backdrop: content.backdrop, locale: locale.identifier,
+                         requested: content.fontSize, backdrop: content.backdrop, glass: content.glass,
+                         locale: locale.identifier,
                          timePattern: DesktopClockFormat.timePattern(locale: locale), showsDate: content.date != nil)
         if let fontSize = fittedFontSizes[key] { return fontSize }
         func width(_ text: String, _ field: DesktopClockFormat.Field) -> CGFloat {
-            DesktopClockView.width(of: text, field, fontSize: content.fontSize)
+            DesktopClockView.width(of: text, field, fontSize: content.fontSize, glass: content.glass)
         }
         let widest = DesktopClockFormat.widest(locale: locale, showsDate: content.date != nil, width: width)
         // The current text counts too, in case it is wider than every sample.
