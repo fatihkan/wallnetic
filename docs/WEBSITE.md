@@ -51,7 +51,7 @@ Below the requirements, the hero shows the App Store rating as plain text with
 a link to the store:
 
 - The figures come from App Store Connect > Ratings and Reviews, with
-  "All Countries or Regions" chosen. On 2026-12-09: 4.4 out of 5, 151 ratings.
+  "All Countries or Regions" chosen. On 2026-12-14: 4.4 out of 5, 156 ratings.
 - Update the line at each release, and whenever the average changes by 0.1.
 - Each country's store page shows only that country's ratings, so the line
   says "worldwide".
@@ -101,7 +101,10 @@ address.
 ## Hosting
 
 Cloudflare Pages, project `wallnetic`, with the custom domains `wallnetic.app`
-and `www.wallnetic.app`. Deploy the folder as it is:
+and `www.wallnetic.app`. A redirect rule on the zone ("www to wallnetic.app",
+under Rules > Redirect Rules) sends every `www.wallnetic.app` address to the
+same path on `wallnetic.app` with a 301 and keeps the query. Deploy the folder
+as it is:
 
 ```sh
 CLOUDFLARE_API_TOKEN=… CLOUDFLARE_ACCOUNT_ID=… \
@@ -115,7 +118,7 @@ providers answer `*.pages.dev` lookups with a block page, while the custom
 domain resolves normally.
 
 Everything used is on Cloudflare's free plan: Pages direct uploads (no builds),
-DNS, Email Routing, and the `_redirects` and `_headers` files. The site uses no
+DNS, Email Routing, one redirect rule, and the `_redirects` and `_headers` files. The site uses no
 Workers, Functions or paid add-ons.
 
 ## Content rules
