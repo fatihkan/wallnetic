@@ -12,7 +12,7 @@
 [![Version](https://img.shields.io/badge/Version-1.6.0-blue.svg)](https://github.com/fatihkan/wallnetic/releases/latest)
 
 <p align="center">
-  <video src="https://github.com/user-attachments/assets/61182f15-1208-4cc5-b37a-d7827e871022" width="800" autoplay loop muted playsinline>
+  <video src="https://github.com/user-attachments/assets/2ce4a8d2-d8ce-40f6-91e4-336af4ff9880" width="800" autoplay loop muted playsinline>
   </video>
 </p>
 
