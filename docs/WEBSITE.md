@@ -10,7 +10,7 @@ The `site/` folder is the whole website:
 
 | Path | Content |
 |------|---------|
-| `/` | The product page:<br>• hero with the Mac App Store badge, GitHub link, requirements line and rating line<br>• a demo Mac desktop<br>• compatibility (Intel, Apple silicon, macOS 13–26)<br>• four reasons and a list of other features<br>• FAQ<br>• final call to action |
+| `/` | The product page:<br>• hero with the Mac App Store badge, GitHub link, requirements line and rating line<br>• a demo Mac desktop<br>• compatibility (Intel, Apple silicon, macOS 13–27)<br>• four reasons and a list of other features<br>• FAQ<br>• final call to action |
 | `/support/` | Contact (`support@wallnetic.app`, GitHub Issues) and common questions |
 | `/privacy` | Redirects to `PRIVACY.md` on `main`, so the policy has one source |
 | `/support/issues`, `/github`, `/app-store` | Short redirects. `/app-store` goes to the campaign link `site-redirect`. |
@@ -97,6 +97,10 @@ These addresses are meant for App Store Connect and the app:
 Settings > About in the app links to `https://wallnetic.app` and
 `mailto:support@wallnetic.app`. Cloudflare Email Routing forwards the support
 address.
+
+Every `mailto:` link on the site sits between `<!--email_off-->` and
+`<!--email_on-->`. Without them, Cloudflare Email Obfuscation rewrites the link
+to `/cdn-cgi/l/email-protection`, which search engines report as a 404.
 
 ## Hosting
 
