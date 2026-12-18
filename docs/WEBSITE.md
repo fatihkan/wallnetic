@@ -12,9 +12,12 @@ The `site/` folder is the whole website:
 |------|---------|
 | `/` | The product page:<br>• hero with the Mac App Store badge, GitHub link, requirements line and rating line<br>• a demo Mac desktop<br>• compatibility (Intel, Apple silicon, macOS 13–27)<br>• four reasons and a list of other features<br>• FAQ<br>• final call to action |
 | `/support/` | Contact (`support@wallnetic.app`, GitHub Issues) and common questions |
+| `/guides/` | Index of the guide pages |
+| `/guides/video-wallpaper-mac/` | How to use your own video as the Mac wallpaper, in four steps |
+| `/guides/aerial-wallpaper-stops-moving/` | Why the macOS Aerial wallpaper comes to rest on the desktop, and how to keep motion there |
 | `/privacy` | Redirects to `PRIVACY.md` on `main`, so the policy has one source |
 | `/support/issues`, `/github`, `/app-store` | Short redirects. `/app-store` goes to the campaign link `site-redirect`. |
-| `/sitemap.xml`, `/robots.txt` | Both pages for search engines. Update `lastmod` when a page changes. |
+| `/sitemap.xml`, `/robots.txt` | Every page for search engines. Update `lastmod` when a page changes. |
 | any other path | `404.html` |
 
 ### Files
@@ -126,6 +129,11 @@ DNS, Email Routing, one redirect rule, and the `_redirects` and `_headers` files
 Workers, Functions or paid add-ons.
 
 ## Content rules
+
+Guide pages answer one question each, in plain HTML without structured data.
+They describe what macOS and the App Store version of Wallnetic do today,
+name no other wallpaper apps, and link to each other and to the Mac App Store.
+Check a guide again when macOS or the app changes the behaviour it describes.
 
 The site follows the same rules as the release text: describe what the App
 Store version does, give no CPU, energy or savings figures, and do not
