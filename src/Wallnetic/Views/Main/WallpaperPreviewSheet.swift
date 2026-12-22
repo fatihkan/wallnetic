@@ -39,7 +39,9 @@ final class WallpaperPreviewModel: ObservableObject {
     @Published private(set) var stage: WallpaperPreviewStaging?
     /// True once the stage has drawn the video's first frame.
     @Published private(set) var hasFirstFrame = false
-    /// A still of the wallpaper, shown until the first frame (#395).
+    /// A still of the wallpaper, shown until the first frame (#395). A
+    /// thumbnail already in memory is there from the start, so the sheet
+    /// never opens on an empty stage; otherwise one is loaded.
     @Published private(set) var still: NSImage?
     private let savedScaling: WallpaperScaling
     private var resumeWhenShown = false
@@ -51,6 +53,7 @@ final class WallpaperPreviewModel: ObservableObject {
     typealias StageFactory = (_ url: URL, _ scaling: WallpaperScaling, _ useMetal: Bool,
                               _ autoplay: Bool) -> WallpaperPreviewStaging
     typealias StillLoader = (_ url: URL) async -> SendableImage?
+    typealias StillCache = (_ url: URL) -> NSImage?
     typealias Scheduler = (_ delay: TimeInterval, _ work: @escaping () -> Void) -> Void
 
     /// How long a closing sheet keeps its stage. The sheet fades out in about
@@ -60,12 +63,13 @@ final class WallpaperPreviewModel: ObservableObject {
     /// - Parameters:
     ///   - offersScaling: nil reads the renderer setting.
     ///   - savedScaling: nil reads the wallpaper's saved scaling.
-    ///   - makeStage, loadStill, schedule: replaced in tests.
+    ///   - makeStage, cachedStill, loadStill, schedule: replaced in tests.
     init(wallpaper: Wallpaper, targets: [Target] = Target.current(),
          offersScaling: Bool? = nil, savedScaling: WallpaperScaling? = nil,
          makeStage: @escaping StageFactory = {
              WallpaperPreviewStage(url: $0, scaling: $1, useMetal: $2, autoplay: $3)
          },
+         cachedStill: StillCache = { ThumbnailCache.shared.cachedThumbnail(for: $0) },
          loadStill: @escaping StillLoader = { await ThumbnailCache.shared.thumbnail(for: $0) },
          schedule: @escaping Scheduler = { delay, work in
              DispatchQueue.main.asyncAfter(deadline: .now() + delay) { work() }
@@ -80,6 +84,7 @@ final class WallpaperPreviewModel: ObservableObject {
         self.makeStage = makeStage
         self.loadStill = loadStill
         self.schedule = schedule
+        still = cachedStill(wallpaper.url)
         let main = NSScreen.main?.displayID
         targetID = targets.first { $0.id == main }?.id ?? targets.first?.id ?? 0
     }
@@ -95,6 +100,7 @@ final class WallpaperPreviewModel: ObservableObject {
         stage.onFirstFrame = { [weak self] in self?.hasFirstFrame = true }
         self.stage = stage
         isPlaying = stage.isPlaying
+        guard still == nil else { return }
         Task { [weak self, loadStill, url = wallpaper.url] in
             let image = await loadStill(url)?.image
             guard let self, !self.hasFirstFrame else { return }
@@ -237,18 +243,24 @@ struct WallpaperPreviewSheet: View {
                     .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
             }
             // Until the video's first frame the renderer is black: cover it
-            // with a still drawn the same way, then fade to the video.
+            // with a still drawn the same way, then fade to the video. The
+            // z-index keeps the leaving still above the stage while it
+            // fades; without it a ZStack moves a removed view to the back.
             if !model.hasFirstFrame {
                 if let still = model.still {
                     PreviewStill(image: still, scaling: model.shownScaling)
                         .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
                         .transition(.opacity)
+                        .zIndex(1)
                 } else {
                     ProgressView().controlSize(.small)
+                        .zIndex(1)
                 }
             }
         }
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: model.hasFirstFrame)
+        // The renderer reports its first frame a frame or two before it is
+        // on screen. Easing in keeps the still opaque over that gap.
+        .animation(reduceMotion ? nil : .easeIn(duration: 0.25), value: model.hasFirstFrame)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(model.target.map {
             String(localized: "Preview of \(model.wallpaper.displayName) on \($0.name)")

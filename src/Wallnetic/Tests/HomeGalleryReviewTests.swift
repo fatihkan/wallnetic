@@ -49,6 +49,23 @@ final class HomeGalleryReviewTests: XCTestCase {
         try await assertThumbnailAspectRatio(width: 128, height: 64)
     }
 
+    func testAThumbnailInMemoryIsFoundWithoutGeneratingOne() async throws {
+        let source = FileManager.default.temporaryDirectory
+            .appendingPathComponent("wallnetic-thumbnail-\(UUID().uuidString).mov")
+        defer { try? FileManager.default.removeItem(at: source) }
+        try await writeVideo(to: source, width: 128, height: 64)
+        XCTAssertNil(ThumbnailCache.shared.cachedThumbnail(for: source), "Nothing is generated for the question")
+
+        _ = await ThumbnailCache.shared.thumbnail(for: source, size: CGSize(width: 160, height: 90))
+        let large = await ThumbnailCache.shared.thumbnail(for: source, size: CGSize(width: 320, height: 180))
+        XCTAssertNotNil(large)
+        XCTAssertTrue(ThumbnailCache.shared.cachedThumbnail(for: source) === large?.image,
+                      "The largest thumbnail in memory is the one handed out")
+
+        ThumbnailCache.shared.removeThumbnail(for: source)
+        XCTAssertNil(ThumbnailCache.shared.cachedThumbnail(for: source))
+    }
+
     private func assertThumbnailAspectRatio(width: Int, height: Int) async throws {
         let source = FileManager.default.temporaryDirectory
             .appendingPathComponent("wallnetic-thumbnail-\(UUID().uuidString).mov")
