@@ -1,0 +1,20 @@
+# Proposes updates of the GitHub Actions the workflows use (#409). The
+# workflows pin each action to a commit; Dependabot moves the commit and the
+# version comment together. GitHub reads this file from the default branch.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    # Pull requests go to dev, like every other change.
+    target-branch: dev
+    schedule:
+      interval: weekly
+    # A release must be a week old before it is proposed.
+    cooldown:
+      default-days: 7
+    # One pull request for all actions.
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: chore
