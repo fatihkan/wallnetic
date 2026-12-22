@@ -31,7 +31,11 @@ The stage has the shape of the chosen display. With several displays, a
 
 ## Behavior
 
-- One extra player runs while the sheet is open. Closing or applying stops it.
+- One extra player runs while the sheet is open. Closing or applying stops it
+  once the sheet has faded out, so the sheet keeps its picture, the clock and
+  the Pause Preview label while it closes.
+- While the video loads, the stage shows the wallpaper's thumbnail, drawn with
+  the same scaling, and fades to the video at its first frame.
 - The preview pauses while the app is hidden or its window is minimized, and
   resumes when it is shown again.
 - With Reduce Motion on, the preview shows the first frame and waits for Play.

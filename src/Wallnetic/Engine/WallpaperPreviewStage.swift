@@ -1,11 +1,25 @@
 import AppKit
 import Combine
 
+/// What the preview sheet needs from a stage. Tests of the sheet's model use
+/// a stand-in that plays nothing.
+protocol WallpaperPreviewStaging: AnyObject {
+    var view: NSView { get }
+    var isPlaying: Bool { get }
+    /// Called on the main queue when the first frame shows.
+    var onFirstFrame: (() -> Void)? { get set }
+    func layout(size: CGSize, visibleFraction: CGRect, scale: CGFloat)
+    func setScaling(_ scaling: WallpaperScaling)
+    func play()
+    func pause()
+    func stop()
+}
+
 /// One wallpaper drawn the way a display's wallpaper window draws it, inside
 /// a view the preview sheet hosts (#349): the same renderer, loop range,
 /// scaling, effects and Desktop Clock. It owns one extra player while it
 /// lives and none after `stop()`. It never touches the desktop.
-final class WallpaperPreviewStage {
+final class WallpaperPreviewStage: WallpaperPreviewStaging {
     /// The renderer view with the clock above it, like a wallpaper window's
     /// content.
     let view: NSView
