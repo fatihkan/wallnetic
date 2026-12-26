@@ -1,0 +1,16 @@
+/* App Shortcuts phrases in Russian (#351). Made with AI assistance and open to revision:
+   corrections are welcome, see Translations in CONTRIBUTING.md.
+   Each phrase must keep ${applicationName}. The English phrases are in Services/AppShortcuts.swift. */
+
+"Toggle Calm Mode in ${applicationName}" = "Переключить спокойный режим в ${applicationName}";
+
+"Next wallpaper in ${applicationName}" = "Следующие обои в ${applicationName}";
+"Change wallpaper in ${applicationName}" = "Сменить обои в ${applicationName}";
+"Switch wallpaper in ${applicationName}" = "Переключить обои в ${applicationName}";
+
+"Pause wallpaper in ${applicationName}" = "Приостановить обои в ${applicationName}";
+"Play wallpaper in ${applicationName}" = "Воспроизвести обои в ${applicationName}";
+"Toggle ${applicationName}" = "Переключить ${applicationName}";
+
+"Random wallpaper in ${applicationName}" = "Случайные обои в ${applicationName}";
+"Surprise me with ${applicationName}" = "Удиви меня в ${applicationName}";

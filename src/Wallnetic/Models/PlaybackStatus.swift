@@ -120,11 +120,11 @@ struct DisplayPlaybackStatus: Equatable, Identifiable {
         let additional = reasons.dropFirst().map(\.title).joined(separator: ". ")
         let guidance: String
         switch state {
-        case .notSet: guidance = "Choose a wallpaper from the library."
+        case .notSet: guidance = String(localized: "Choose a wallpaper from the library.")
         case .unavailable(let failure):
             return ([failure.recovery, String(localized: "A previous wallpaper may remain visible.")] + reasons.map(\.title)).joined(separator: " ")
-        case .loading: guidance = "Waiting for the first video frame."
-        case .waiting: guidance = "The player is waiting for video data."
+        case .loading: guidance = String(localized: "Waiting for the first video frame.")
+        case .waiting: guidance = String(localized: "The player is waiting for video data.")
         case .playing:
             guard !reasons.isEmpty else { return "" }
             let conditions = reasons.map(\.condition).joined(separator: ", ")

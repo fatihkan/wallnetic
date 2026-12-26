@@ -702,6 +702,38 @@ details p { margin: -6px 0 20px; color: var(--text-2); max-width: 42rem; }
 .page h2 { margin: 64px 0 18px; font-size: clamp(1.75rem, 3.4vw, 2.25rem); }
 .page > p { color: var(--text-2); }
 
+/* Guide pages */
+
+.guide > p, .guide li { max-width: 42rem; }
+.guide ul, .guide ol { margin: 0; padding-left: 1.3em; color: var(--text-2); }
+.guide li { margin: 8px 0; }
+.guide li strong, .guide p strong { color: var(--text); }
+.guide .cta { margin-top: 48px; }
+.guide-next { margin-top: 28px; }
+
+.guide kbd {
+  padding: 1px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--bg-raised);
+  font: 0.875em ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+.guide .guide-links { list-style: none; padding: 0; margin: 40px 0 0; display: grid; gap: 14px; }
+.guide-links li { margin: 0; max-width: none; }
+.guide-links a {
+  display: grid;
+  gap: 6px;
+  padding: 22px 24px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--bg-raised);
+  color: var(--text);
+  text-decoration: none;
+}
+.guide-links a:hover { border-color: var(--text-2); }
+.guide-links span { color: var(--text-2); }
+
 /* ---------- Small screens ---------- */
 
 @media (max-width: 760px) {

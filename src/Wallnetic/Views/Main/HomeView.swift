@@ -161,8 +161,14 @@ private struct DesktopTile: View {
                         .lineLimit(1)
                     HStack(spacing: 5) {
                         Image(systemName: item.statusSymbol)
-                        Text("\(item.displayName) · \(item.statusTitle)")
-                            .lineLimit(1)
+                        Group {
+                            if item.isUnset {
+                                Text(verbatim: item.displayName)
+                            } else {
+                                Text("\(item.displayName) · \(item.statusTitle)")
+                            }
+                        }
+                        .lineLimit(1)
                     }
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)

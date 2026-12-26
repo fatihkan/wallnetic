@@ -126,8 +126,9 @@ open src/Wallnetic/Wallnetic.xcodeproj
 
 ## Translations
 
-Wallnetic's interface is translated into German, French, Japanese and
-Simplified Chinese. The translations were made with AI assistance and are
+Wallnetic's interface is translated into German, French, Japanese,
+Simplified Chinese, Spanish, Italian, Brazilian Portuguese, Russian and
+Korean. The translations were made with AI assistance and are
 open to revision: a correction from someone who speaks the language is the
 best way they get better.
 

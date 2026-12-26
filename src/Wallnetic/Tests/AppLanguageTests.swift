@@ -67,9 +67,41 @@ final class AppLanguageTests: XCTestCase {
         XCTAssertEqual(AppLanguage(storedLanguages: ["system"]), .system)
     }
 
+    func testTheLanguagesAddedIn161AreReadFromAStoredList() {
+        XCTAssertEqual(AppLanguage(storedLanguages: ["es"]), .spanish)
+        XCTAssertEqual(AppLanguage(storedLanguages: ["es-MX", "en"]), .spanish,
+                       "There is one Spanish translation, for every region")
+        XCTAssertEqual(AppLanguage(storedLanguages: ["es-419"]), .spanish)
+        XCTAssertEqual(AppLanguage(storedLanguages: ["ru-RU"]), .russian)
+        XCTAssertEqual(AppLanguage(storedLanguages: ["it-IT"]), .italian)
+        XCTAssertEqual(AppLanguage(storedLanguages: ["ko-KR"]), .korean)
+        XCTAssertEqual(AppLanguage(storedLanguages: ["pt-BR"]), .brazilianPortuguese)
+        XCTAssertEqual(AppLanguage(storedLanguages: ["pt_BR"]), .brazilianPortuguese)
+        XCTAssertEqual(AppLanguage(storedLanguages: ["pt-PT"]), .system,
+                       "The Portuguese translation is Brazilian, and macOS shows English for Portugal")
+        XCTAssertEqual(AppLanguage(storedLanguages: ["pt"]), .brazilianPortuguese,
+                       "macOS shows the Brazilian translation for Portuguese without a region")
+    }
+
+    func testAChoiceWithARegionIsStoredWithIt() {
+        let settings = makeSettings()
+        settings.select(.brazilianPortuguese)
+        XCTAssertEqual(defaults.persistentDomain(forName: suiteName)?[AppLanguageSettings.key] as? [String], ["pt-BR"])
+        XCTAssertEqual(makeSettings().selection, .brazilianPortuguese)
+    }
+
+    func testEveryChoiceButTheSystemDefaultHasItsTranslationInTheApp() {
+        let shipped = Set(Bundle.main.localizations)
+        for language in AppLanguage.allCases where language != .system {
+            XCTAssertTrue(shipped.contains(language.rawValue), "\(language.rawValue) is offered but the app has no \(language.rawValue).lproj")
+        }
+    }
+
     func testEveryChoiceHasANameAndTheLanguagesUseTheirOwn() {
         XCTAssertEqual(AppLanguage.german.title, "Deutsch")
         XCTAssertEqual(AppLanguage.japanese.title, "日本語")
+        XCTAssertEqual(AppLanguage.brazilianPortuguese.title, "Português (Brasil)")
+        XCTAssertEqual(AppLanguage.korean.title, "한국어")
         XCTAssertEqual(Set(AppLanguage.allCases.map(\.title)).count, AppLanguage.allCases.count)
     }
 }

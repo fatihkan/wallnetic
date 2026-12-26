@@ -10,11 +10,14 @@ The `site/` folder is the whole website:
 
 | Path | Content |
 |------|---------|
-| `/` | The product page:<br>• hero with the Mac App Store badge, GitHub link, requirements line and rating line<br>• a demo Mac desktop<br>• compatibility (Intel, Apple silicon, macOS 13–26)<br>• four reasons and a list of other features<br>• FAQ<br>• final call to action |
+| `/` | The product page:<br>• hero with the Mac App Store badge, GitHub link, requirements line and rating line<br>• a demo Mac desktop<br>• compatibility (Intel, Apple silicon, macOS 13–27)<br>• four reasons and a list of other features<br>• FAQ<br>• final call to action |
 | `/support/` | Contact (`support@wallnetic.app`, GitHub Issues) and common questions |
+| `/guides/` | Index of the guide pages |
+| `/guides/video-wallpaper-mac/` | How to use your own video as the Mac wallpaper, in four steps |
+| `/guides/aerial-wallpaper-stops-moving/` | Why the macOS Aerial wallpaper comes to rest on the desktop, and how to keep motion there |
 | `/privacy` | Redirects to `PRIVACY.md` on `main`, so the policy has one source |
 | `/support/issues`, `/github`, `/app-store` | Short redirects. `/app-store` goes to the campaign link `site-redirect`. |
-| `/sitemap.xml`, `/robots.txt` | Both pages for search engines. Update `lastmod` when a page changes. |
+| `/sitemap.xml`, `/robots.txt` | Every page for search engines. Update `lastmod` when a page changes. |
 | any other path | `404.html` |
 
 ### Files
@@ -51,7 +54,7 @@ Below the requirements, the hero shows the App Store rating as plain text with
 a link to the store:
 
 - The figures come from App Store Connect > Ratings and Reviews, with
-  "All Countries or Regions" chosen. On 2026-12-09: 4.4 out of 5, 151 ratings.
+  "All Countries or Regions" chosen. On 2026-12-14: 4.4 out of 5, 156 ratings.
 - Update the line at each release, and whenever the average changes by 0.1.
 - Each country's store page shows only that country's ratings, so the line
   says "worldwide".
@@ -98,10 +101,17 @@ Settings > About in the app links to `https://wallnetic.app` and
 `mailto:support@wallnetic.app`. Cloudflare Email Routing forwards the support
 address.
 
+Every `mailto:` link on the site sits between `<!--email_off-->` and
+`<!--email_on-->`. Without them, Cloudflare Email Obfuscation rewrites the link
+to `/cdn-cgi/l/email-protection`, which search engines report as a 404.
+
 ## Hosting
 
 Cloudflare Pages, project `wallnetic`, with the custom domains `wallnetic.app`
-and `www.wallnetic.app`. Deploy the folder as it is:
+and `www.wallnetic.app`. A redirect rule on the zone ("www to wallnetic.app",
+under Rules > Redirect Rules) sends every `www.wallnetic.app` address to the
+same path on `wallnetic.app` with a 301 and keeps the query. Deploy the folder
+as it is:
 
 ```sh
 CLOUDFLARE_API_TOKEN=… CLOUDFLARE_ACCOUNT_ID=… \
@@ -115,10 +125,15 @@ providers answer `*.pages.dev` lookups with a block page, while the custom
 domain resolves normally.
 
 Everything used is on Cloudflare's free plan: Pages direct uploads (no builds),
-DNS, Email Routing, and the `_redirects` and `_headers` files. The site uses no
+DNS, Email Routing, one redirect rule, and the `_redirects` and `_headers` files. The site uses no
 Workers, Functions or paid add-ons.
 
 ## Content rules
+
+Guide pages answer one question each, in plain HTML without structured data.
+They describe what macOS and the App Store version of Wallnetic do today,
+name no other wallpaper apps, and link to each other and to the Mac App Store.
+Check a guide again when macOS or the app changes the behaviour it describes.
 
 The site follows the same rules as the release text: describe what the App
 Store version does, give no CPU, energy or savings figures, and do not

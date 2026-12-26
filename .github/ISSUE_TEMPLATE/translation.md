@@ -7,13 +7,13 @@ assignees: ''
 ---
 
 <!--
-Wallnetic's German, French, Japanese and Simplified Chinese translations were
-made with AI assistance and are open to revision. Thank you for helping.
+Wallnetic's translations were made with AI assistance and are open to
+revision. Thank you for helping.
 You can also correct the text yourself: see "Translations" in CONTRIBUTING.md.
 -->
 
 ## Language
-<!-- German / French / Japanese / Simplified Chinese / another one you would like to see -->
+<!-- German / French / Japanese / Simplified Chinese / Spanish / Italian / Brazilian Portuguese / Russian / Korean / another one you would like to see -->
 
 ## Where
 <!-- The screen, menu or message. A screenshot helps. -->

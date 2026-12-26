@@ -187,8 +187,10 @@ struct EffectsSettingsView: View {
                 .foregroundColor(.secondary)
                 .frame(width: 20)
 
+            // Wide enough for the longest translation ("Насыщенность"),
+            // which broke in the middle of the word at 80.
             Text(title)
-                .frame(width: 80, alignment: .leading)
+                .frame(width: 100, alignment: .leading)
 
             Slider(value: value, in: range)
 

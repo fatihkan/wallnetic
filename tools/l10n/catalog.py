@@ -17,7 +17,8 @@
 
   catalog.py check CATALOG [CATALOG ...]
       Every string that is to be translated must have a translation in every
-      language the catalog ships, with the same placeholders as the English.
+      language the catalog ships, with the same placeholders as the English,
+      and a plural string must have every form the language needs.
 
 A catalog is always written in one format, with sorted keys.
 """
@@ -26,6 +27,14 @@ import re
 import sys
 
 PLACEHOLDER = re.compile(r"%(?:\d+\$)?(lld|ld|d|@|\.\d+f|%)")
+
+# The plural forms a language needs for whole numbers. A language that is not
+# listed needs "one" and "other". Without a form macOS falls back to "other",
+# which in Russian reads wrong for most numbers.
+PLURAL_FORMS = {
+    "ja": [], "ko": [], "zh-Hans": [],
+    "ru": ["one", "few", "many", "other"],
+}
 
 
 def placeholders(text):
@@ -108,14 +117,21 @@ def check(paths):
                             for language in entry.get("localizations", {}) if language != "en"})
         missing = {language: [] for language in languages}
         broken = []
+        incomplete = []
         for key, entry in strings.items():
             if entry.get("shouldTranslate") is False:
                 continue
             localizations = entry.get("localizations", {})
+            plural = any("variations" in localization for localization in localizations.values())
             for language in languages:
                 if language not in localizations:
                     missing[language].append(key)
                     continue
+                needed = PLURAL_FORMS.get(language, ["one", "other"]) if plural else []
+                forms = localizations[language].get("variations", {}).get("plural", {})
+                lacking = [form for form in needed if form not in forms]
+                if lacking:
+                    incomplete.append((language, key, lacking))
                 for value in values(localizations[language]):
                     if placeholders(value) != placeholders(key):
                         broken.append((language, key, value))
@@ -127,6 +143,9 @@ def check(paths):
         for language, key, value in broken[:20]:
             status = 1
             print("  %s: placeholders differ in %r -> %r" % (language, key, value))
+        for language, key, lacking in incomplete[:20]:
+            status = 1
+            print("  %s: plural form(s) %s missing in %r" % (language, ", ".join(lacking), key))
     return status
 
 
