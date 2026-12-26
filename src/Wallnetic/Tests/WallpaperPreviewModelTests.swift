@@ -36,7 +36,7 @@ final class WallpaperPreviewModelTests: XCTestCase {
         stillLoads = 0
     }
 
-    private func makeModel(still: NSImage? = nil) -> WallpaperPreviewModel {
+    private func makeModel(still: NSImage? = nil, cached: NSImage? = nil) -> WallpaperPreviewModel {
         let target = WallpaperPreviewModel.Target(
             id: 1, name: "Test", size: CGSize(width: 1920, height: 1080),
             visibleFraction: CGRect(x: 0, y: 0, width: 1, height: 1), scale: 1)
@@ -49,6 +49,7 @@ final class WallpaperPreviewModelTests: XCTestCase {
                 self.stages.append(stage)
                 return stage
             },
+            cachedStill: { _ in cached },
             loadStill: { [unowned self] _ in
                 await MainActor.run { self.stillLoads += 1 }
                 return loaded
@@ -150,6 +151,18 @@ final class WallpaperPreviewModelTests: XCTestCase {
 
         try XCTUnwrap(stages.first).onFirstFrame?()
         XCTAssertTrue(model.hasFirstFrame)
+    }
+
+    func testAThumbnailInMemoryIsTheStillFromTheStart() async {
+        let image = NSImage(size: NSSize(width: 32, height: 18))
+        let model = makeModel(still: NSImage(size: NSSize(width: 64, height: 36)), cached: image)
+        XCTAssertTrue(model.still === image, "The sheet's first frame already has the still")
+
+        model.start(autoplay: true)
+        try? await Task.sleep(nanoseconds: 100_000_000)
+
+        XCTAssertEqual(stillLoads, 0, "Nothing is loaded when a thumbnail is in memory")
+        XCTAssertTrue(model.still === image)
     }
 
     func testAStillThatArrivesAfterTheFirstFrameIsNotShown() async throws {

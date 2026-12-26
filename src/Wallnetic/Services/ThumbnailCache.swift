@@ -58,13 +58,28 @@ final class ThumbnailCache {
         return SendableImage(image: thumbnail)
     }
 
+    /// The sizes the app's views ask for, largest first.
+    private static let knownSizes: [CGSize] = [
+        CGSize(width: 512, height: 288), CGSize(width: 480, height: 270),
+        CGSize(width: 320, height: 180), CGSize(width: 200, height: 112),
+        CGSize(width: 160, height: 90), CGSize(width: 128, height: 72),
+        CGSize(width: 112, height: 112), CGSize(width: 64, height: 36),
+        CGSize(width: 48, height: 48), CGSize(width: 44, height: 44),
+    ]
+
+    /// A thumbnail that is already in memory, the largest there is, without
+    /// generating one. For a picture that has to be there at once, such as
+    /// the still under a loading preview (#395).
+    func cachedThumbnail(for url: URL) -> NSImage? {
+        for size in Self.knownSizes {
+            if let cached = cache.object(forKey: cacheKey(for: url, size: size)) { return cached }
+        }
+        return nil
+    }
+
     /// Removes all cached thumbnails for a URL (all sizes)
     func removeThumbnail(for url: URL) {
-        // Remove common sizes
-        for size in [CGSize(width: 320, height: 180), CGSize(width: 160, height: 90),
-                     CGSize(width: 64, height: 36), CGSize(width: 44, height: 44),
-                     CGSize(width: 48, height: 48), CGSize(width: 112, height: 112),
-                     CGSize(width: 128, height: 72), CGSize(width: 200, height: 112)] {
+        for size in Self.knownSizes {
             cache.removeObject(forKey: cacheKey(for: url, size: size))
         }
     }
