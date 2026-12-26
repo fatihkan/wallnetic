@@ -31,11 +31,11 @@ Español, Français, Italiano, Português (Brasil), Русский, 日本語, �
 | French | `fr` | Shipping, open to revision. Not reviewed by a native speaker. |
 | Japanese | `ja` | Shipping, open to revision. Not reviewed by a native speaker. |
 | Simplified Chinese | `zh-Hans` | Shipping, open to revision. Not reviewed by a native speaker. |
-| Spanish | `es` | From 1.6.1, open to revision. Not reviewed by a native speaker. |
-| Italian | `it` | From 1.6.1, open to revision. Not reviewed by a native speaker. |
-| Brazilian Portuguese | `pt-BR` | From 1.6.1, open to revision. Not reviewed by a native speaker. |
-| Russian | `ru` | From 1.6.1, open to revision. Not reviewed by a native speaker. |
-| Korean | `ko` | From 1.6.1, open to revision. Not reviewed by a native speaker. |
+| Spanish | `es` | Shipping from 1.6.1, open to revision. Not reviewed by a native speaker. |
+| Italian | `it` | Shipping from 1.6.1, open to revision. Not reviewed by a native speaker. |
+| Brazilian Portuguese | `pt-BR` | Shipping from 1.6.1, open to revision. Not reviewed by a native speaker. |
+| Russian | `ru` | Shipping from 1.6.1, open to revision. Not reviewed by a native speaker. |
+| Korean | `ko` | Shipping from 1.6.1, open to revision. Not reviewed by a native speaker. |
 
 - **Spanish is one translation.** macOS shows it for every Spanish region.
   System terms follow macOS in Spanish (Spain); the rest avoids words that
@@ -57,10 +57,11 @@ Español, Français, Italiano, Português (Brasil), Русский, 日本語, �
   users and asks for corrections.
 - The App Store listings are separate. The texts for 1.6.0, with a new
   Japanese listing, are in
-  [releases/1.6.0-store-listing.md](releases/1.6.0-store-listing.md); they are
-  entered in App Store Connect and go live with the release. The texts
-  for 1.6.1, with listings in the five new languages, are in
-  [releases/1.6.1-store-listing.md](releases/1.6.1-store-listing.md).
+  [releases/1.6.0-store-listing.md](releases/1.6.0-store-listing.md); they went
+  live with that release on 2026-12-14. The texts for 1.6.1, with listings in
+  the five new languages, are in
+  [releases/1.6.1-store-listing.md](releases/1.6.1-store-listing.md); they
+  went live with 1.6.1 on 2026-12-26.
 
 ## Improving a translation
 
