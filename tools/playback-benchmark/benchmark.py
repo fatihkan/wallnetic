@@ -29,7 +29,7 @@ RENDERER_SOURCES = [
 # They compile when the checkout has them, so one unchanged collector measures
 # the baseline revision and later candidates alike.
 OPTIONAL_RENDERER_SOURCES = ["Engine/PlaybackTrim.swift", "Engine/TrimmedVideoAsset.swift",
-                             "Models/WallpaperScaling.swift"]
+                             "Models/WallpaperScaling.swift", "Models/WallpaperFraming.swift"]
 OVERLAYS = ("none", "clock")
 RECIPES = {"h264": (1920, 1080, 30, "avc1"), "hevc": (3840, 2160, 60, "hvc1")}
 COMPARISON_FIELDS = (
