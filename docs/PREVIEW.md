@@ -11,6 +11,7 @@ The stage is drawn by the same code as a display's wallpaper window:
 - the renderer in use (Metal or AVPlayer) and the current playback profile;
 - the wallpaper's loop range (Trim);
 - its scaling, Fill or Fit with Blurred Backdrop;
+- its saved framing (zoom and position, see [SCALING.md](SCALING.md));
 - the current wallpaper effects;
 - the Desktop Clock, when it is turned on in Settings, placed inside the part
   of the stage that stands for the display's visible area.
@@ -35,7 +36,7 @@ The stage has the shape of the chosen display. With several displays, a
   once the sheet has faded out, so the sheet keeps its picture, the clock and
   the Pause Preview label while it closes.
 - While the video loads, the stage shows the wallpaper's thumbnail, drawn with
-  the same scaling, and fades to the video at its first frame. A thumbnail
+  the same scaling and framing, and fades to the video at its first frame. A thumbnail
   already in memory is there when the sheet opens; otherwise a spinner shows
   until one is made.
 - The preview pauses while the app is hidden or its window is minimized, and
@@ -46,6 +47,9 @@ The stage has the shape of the chosen display. With several displays, a
 
 ## Notes for maintainers
 
+- The Adjust Framing sheet shows its video on the same stage.
+  `WallpaperStageModel` and `WallpaperStageView` hold what the two sheets
+  share: the stage, the still, pausing and closing.
 - `WallpaperPreviewStage` owns the renderer and a `DesktopClockCoordinator`
   whose geometry is the stage, not a screen.
 - A Metal view that joins a window through a sheet was left with a layer

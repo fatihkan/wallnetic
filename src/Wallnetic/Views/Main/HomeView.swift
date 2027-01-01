@@ -241,7 +241,7 @@ struct CarouselSection: View {
 struct CarouselCard: View {
     let wallpaper: Wallpaper
     var onApply: ((Wallpaper) -> Void)? = nil
-    /// Trim is offered on Home's carousel, not in Explore's 3D carousel,
+    /// Trim and framing are offered on Home's carousel, not in Explore's 3D carousel,
     /// which shares this card.
     var allowsTrim = false
     @EnvironmentObject var wallpaperManager: WallpaperManager
@@ -251,6 +251,7 @@ struct CarouselCard: View {
     @State private var isHovering = false
     @State private var optimizingWallpaper: Wallpaper?
     @State private var trimmingWallpaper: Wallpaper?
+    @State private var framingWallpaper: Wallpaper?
     @State private var renamingWallpaper: Wallpaper?
     @State private var previewingWallpaper: Wallpaper?
     @State private var renameText = ""
@@ -424,7 +425,8 @@ struct CarouselCard: View {
         .contextMenu {
             WallpaperContextMenu(wallpaper: wallpaper, onPreview: { previewingWallpaper = wallpaper },
                                  onOptimize: { optimizingWallpaper = wallpaper },
-                                 onTrim: allowsTrim ? { trimmingWallpaper = wallpaper } : nil, onRename: {
+                                 onTrim: allowsTrim ? { trimmingWallpaper = wallpaper } : nil,
+                                 onAdjustFraming: allowsTrim ? { framingWallpaper = wallpaper } : nil, onRename: {
                 renameText = wallpaper.displayName
                 renamingWallpaper = wallpaper
             })
@@ -432,6 +434,7 @@ struct CarouselCard: View {
         .sheet(item: $optimizingWallpaper) { VideoOptimizationSheet(wallpaper: $0) }
         .sheet(item: $previewingWallpaper) { WallpaperPreviewSheet(wallpaper: $0) }
         .sheet(item: $trimmingWallpaper) { VideoTrimSheet(wallpaper: $0) }
+        .sheet(item: $framingWallpaper) { WallpaperFramingSheet(wallpaper: $0) }
         .sheet(item: $renamingWallpaper) { wp in
             RenameWallpaperSheet(wallpaper: wp, title: $renameText, onSave: { newTitle in
                 wallpaperManager.renameWallpaper(wp, to: newTitle)

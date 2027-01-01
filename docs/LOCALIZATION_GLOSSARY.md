@@ -67,6 +67,8 @@ Correction issue or change it in a pull request.
 | Scaling | Skalierung | Mise à l’échelle | 拡大／縮小 | 缩放 |
 | Fill | Füllen | Remplir | フィル | 填充 |
 | Fit with Blurred Backdrop | Einpassen mit unscharfem Hintergrund | Adapter avec arrière-plan flou | ぼかし背景でフィット | 适应并模糊背景 |
+| framing (zoom and position) | Ausschnitt | cadrage | 表示範囲 | 显示区域 |
+| Zoom | Zoom | Zoom | ズーム | 放大 |
 | Preview | Vorschau | Aperçu | プレビュー | 预览 |
 | Apply | Anwenden | Appliquer | 適用 | 应用 |
 | Desktop Clock | Schreibtischuhr | Horloge du bureau | デスクトップ時計 | 桌面时钟 |
@@ -123,6 +125,8 @@ the system words of macOS in Spanish (Spain) and vocabulary understood in both.
 | Scaling | Escalado | Ridimensionamento | Dimensionamento | Масштабирование | 크기 조절 |
 | Fill | Llenar | Riempi | Preencher | Заполнить | 채우기 |
 | Fit with Blurred Backdrop | Ajustar con fondo desenfocado | Adatta con sfondo sfocato | Ajustar com Fundo Desfocado | Вписать с размытым фоном | 흐린 배경으로 맞추기 |
+| framing (zoom and position) | encuadre | inquadratura | enquadramento | кадрирование | 표시 영역 |
+| Zoom | Zoom | Zoom | Zoom | Масштаб | 확대 |
 | Preview | Vista previa (the thing) / Previsualizar (the action) | Anteprima | Pré-visualização (the thing) / Pré-visualizar (the action) | Предпросмотр | 미리보기 |
 | Apply | Aplicar | Applica | Aplicar | Применить | 적용 |
 | Desktop Clock | Reloj del escritorio | Orologio della scrivania | Relógio da Mesa | Часы на рабочем столе | 데스크탑 시계 |

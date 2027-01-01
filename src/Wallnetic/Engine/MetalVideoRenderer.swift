@@ -492,13 +492,17 @@ final class MetalVideoRenderer: NSObject {
     }
 
     /// An edit to the loaded video's scaling. It shows at once, also while
-    /// paused, and never restarts the player.
+    /// paused, and never restarts the player. A previous video still on
+    /// screen keeps its own scaling.
     func applyScaling(_ scaling: WallpaperScaling) {
         renderLock.lock()
         loadScaling = scaling
-        let changed = playerScaling != scaling || currentFrame?.scaling != scaling
-        playerScaling = scaling
-        currentFrame?.scaling = scaling
+        if let loadedURL, playerURL == loadedURL { playerScaling = scaling }
+        var changed = false
+        if let frame = currentFrame, frame.source == loadedURL, frame.scaling != scaling {
+            frame.scaling = scaling
+            changed = true
+        }
         renderLock.unlock()
         if changed { metalView.draw() }
     }

@@ -20,6 +20,7 @@ final class WallpaperPreviewModelTests: XCTestCase {
 
         func layout(size: CGSize, visibleFraction: CGRect, scale: CGFloat) {}
         func setScaling(_ scaling: WallpaperScaling) {}
+        func setFraming(_ framing: WallpaperFraming) {}
         func play() { playCount += 1; isPlaying = true }
         func pause() { pauseCount += 1; isPlaying = false }
         func stop() { stopCount += 1; isPlaying = false }
@@ -43,8 +44,8 @@ final class WallpaperPreviewModelTests: XCTestCase {
         let loaded = still.map(SendableImage.init(image:))
         return WallpaperPreviewModel(
             wallpaper: Wallpaper(url: URL(fileURLWithPath: "/nonexistent/preview-model-test.mp4")),
-            targets: [target], offersScaling: false, savedScaling: .fill,
-            makeStage: { [unowned self] _, _, _, autoplay in
+            targets: [target], offersScaling: false, savedScaling: .fill, savedFraming: .standard,
+            makeStage: { [unowned self] _, _, _, _, autoplay in
                 let stage = FakeStage(autoplay: autoplay, view: NSView())
                 self.stages.append(stage)
                 return stage
