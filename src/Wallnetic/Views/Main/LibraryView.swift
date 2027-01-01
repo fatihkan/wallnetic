@@ -390,6 +390,7 @@ struct ExploreCard: View {
     @State private var isHovering = false
     @State private var renamingWallpaper: Wallpaper?
     @State private var previewingWallpaper: Wallpaper?
+    @State private var framingWallpaper: Wallpaper?
     @State private var renameText = ""
 
     var body: some View {
@@ -485,12 +486,14 @@ struct ExploreCard: View {
         .onHover { h in isHovering = h }
         .staggered(index: index)
         .contextMenu {
-            WallpaperContextMenu(wallpaper: wallpaper, onPreview: { previewingWallpaper = wallpaper }, onRename: {
+            WallpaperContextMenu(wallpaper: wallpaper, onPreview: { previewingWallpaper = wallpaper },
+                                 onAdjustFraming: { framingWallpaper = wallpaper }, onRename: {
                 renameText = wallpaper.displayName
                 renamingWallpaper = wallpaper
             })
         }
         .sheet(item: $previewingWallpaper) { WallpaperPreviewSheet(wallpaper: $0) }
+        .sheet(item: $framingWallpaper) { WallpaperFramingSheet(wallpaper: $0) }
         .sheet(item: $renamingWallpaper) { wp in
             RenameWallpaperSheet(wallpaper: wp, title: $renameText, onSave: { newTitle in
                 wallpaperManager.renameWallpaper(wp, to: newTitle)
@@ -513,6 +516,7 @@ struct ExploreListRow: View {
     @State private var isLoadingThumbnail = true
     @State private var isHovering = false
     @State private var previewingWallpaper: Wallpaper?
+    @State private var framingWallpaper: Wallpaper?
 
     var body: some View {
         HStack(spacing: 12) {
@@ -586,9 +590,11 @@ struct ExploreListRow: View {
         .onHover { h in withAnimation(Anim.hover) { isHovering = h } }
         .onTapGesture(count: 2) { wallpaperManager.setWallpaper(wallpaper) }
         .contextMenu {
-            WallpaperContextMenu(wallpaper: wallpaper, onPreview: { previewingWallpaper = wallpaper })
+            WallpaperContextMenu(wallpaper: wallpaper, onPreview: { previewingWallpaper = wallpaper },
+                                 onAdjustFraming: { framingWallpaper = wallpaper })
         }
         .sheet(item: $previewingWallpaper) { WallpaperPreviewSheet(wallpaper: $0) }
+        .sheet(item: $framingWallpaper) { WallpaperFramingSheet(wallpaper: $0) }
         .task {
             thumbnail = await wallpaper.generateThumbnail(size: CGSize(width: 160, height: 90))?.image
             isLoadingThumbnail = false
