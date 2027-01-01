@@ -416,6 +416,89 @@ final class PlaybackRendererTests: XCTestCase {
     }
 
     @MainActor
+    func testAVFoundationFramingEditsMoveThePictureWithoutPlayback() async throws {
+        try await assertFramingEdits(VideoRenderer())
+    }
+
+    @MainActor
+    func testMetalFramingEditsMoveThePictureWithoutPlayback() async throws {
+        guard MetalVideoRenderer.isSupported else { throw XCTSkip("Metal is unavailable") }
+        try await assertFramingEdits(MetalVideoRenderer())
+    }
+
+    /// The share of the picture on screen, top-left origin.
+    @MainActor
+    private func visiblePart(_ renderer: WallpaperRenderer) throws -> CGRect {
+        if let metal = renderer as? MetalVideoRenderer {
+            return try XCTUnwrap(metal.quadCrop).textureRect
+        }
+        let layer = try XCTUnwrap(renderer.filterLayer).frame
+        let view = renderer.rendererView.bounds
+        return CGRect(x: -layer.minX / layer.width, y: (layer.maxY - view.maxY) / layer.height,
+                      width: view.width / layer.width, height: view.height / layer.height)
+    }
+
+    /// #419: a load uses its prepared framing; an edit shows while paused and
+    /// neither starts nor reloads the player; while the next video waits for
+    /// its first frame, its edits leave the previous video's picture alone.
+    @MainActor
+    private func assertFramingEdits(_ renderer: WallpaperRenderer) async throws {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 160, height: 100), styleMask: .borderless,
+                              backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("framing-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer {
+            renderer.stop()
+            window.contentView = nil
+            window.close()
+            try? FileManager.default.removeItem(at: directory)
+        }
+        let video = directory.appendingPathComponent("a.mov")
+        let broken = directory.appendingPathComponent("b.mov")
+        try await writeShortVideo(to: video, frames: 40, fps: 10, width: 64, height: 36)
+        try Data("not a video".utf8).write(to: broken)
+        window.contentView = renderer.rendererView
+        window.orderFront(nil)
+
+        func assertShows(_ framing: WallpaperFraming, _ message: String, line: UInt = #line) throws {
+            let part = try visiblePart(renderer)
+            let expected = WallpaperAspectFill.textureRect(videoSize: CGSize(width: 64, height: 36),
+                                                           viewSize: CGSize(width: 160, height: 100), framing: framing)
+            XCTAssertEqual(part.minX, expected.minX, accuracy: 0.001, message, line: line)
+            XCTAssertEqual(part.minY, expected.minY, accuracy: 0.001, message, line: line)
+            XCTAssertEqual(part.width, expected.width, accuracy: 0.001, message, line: line)
+            XCTAssertEqual(part.height, expected.height, accuracy: 0.001, message, line: line)
+        }
+
+        let first = WallpaperFraming(zoom: 2, anchorX: 0.3, anchorY: 0.4)
+        renderer.prepareFraming(first)
+        renderer.loadVideo(url: video)
+        renderer.play()
+        let deadline = Date().addingTimeInterval(5)
+        while !renderer.playbackMonitor.hasFrameForCurrentLoad, Date() < deadline {
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+        XCTAssertTrue(renderer.playbackMonitor.hasFrameForCurrentLoad)
+        try assertShows(first, "The load uses the prepared framing")
+
+        renderer.pause()
+        try await Task.sleep(nanoseconds: 100_000_000)
+        let pausedTime = try XCTUnwrap(renderer.currentPlaybackTime)
+        let edited = WallpaperFraming(zoom: 3, anchorX: 0.9, anchorY: 0)
+        renderer.applyFraming(edited)
+        try assertShows(edited, "A paused display shows the edit")
+        XCTAssertTrue(renderer.playbackMonitor.hasFrameForCurrentLoad, "The edit must not reload")
+        XCTAssertEqual(renderer.currentPlaybackRate, 0)
+        XCTAssertEqual(renderer.currentPlaybackTime ?? -1, pausedTime, accuracy: 0.001)
+
+        renderer.prepareFraming(.standard)
+        renderer.loadVideo(url: broken)
+        renderer.applyFraming(WallpaperFraming(zoom: 1.5))
+        try assertShows(edited, "The previous video keeps its own framing")
+    }
+
+    @MainActor
     func testAVFoundationReplacementGetsFullIntervalAfterItsOwnFirstFrame() async throws {
         try await assertReplacementDuration(VideoRenderer())
     }

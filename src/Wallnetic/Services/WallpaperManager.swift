@@ -529,6 +529,7 @@ class WallpaperManager: ObservableObject {
         PauseAfterSettings.shared.removeOverrides(for: urls)
         PlaybackTrimStore.shared.removeTrims(for: urls)
         WallpaperScalingStore.shared.removeScalings(for: urls)
+        WallpaperFramingStore.shared.removeFramings(for: urls)
         CollectionManager.shared.removeWallpaperIDs(update.ids)
         TimeOfDayManager.shared.removeWallpaperPaths(paths)
         PlaylistManager.shared.removeWallpaperPaths(paths)

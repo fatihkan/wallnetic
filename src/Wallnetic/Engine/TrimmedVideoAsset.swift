@@ -23,6 +23,16 @@ enum TrimmedVideoAsset {
         AVURLAsset(url: url, options: [AVURLAssetPreferPreciseDurationAndTimingKey: trim != nil])
     }
 
+    /// The size a source track is shown at, with its rotation applied. Both
+    /// renderers place the picture by it. Ask the source track: a composition
+    /// can report the size before rotation.
+    static func displaySize(of track: AVAssetTrack) async throws -> CGSize {
+        let natural = try await track.load(.naturalSize)
+        let transform = try await track.load(.preferredTransform)
+        let displayed = CGRect(origin: .zero, size: natural).applying(transform)
+        return CGSize(width: abs(displayed.width), height: abs(displayed.height))
+    }
+
     /// The asset to play and the trim in effect, nil when the full video
     /// plays. Composition objects are not Sendable, so this runs inside the
     /// renderer's main-actor load task. The track's properties load

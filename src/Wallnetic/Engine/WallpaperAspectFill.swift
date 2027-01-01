@@ -6,8 +6,33 @@ import CoreGraphics
 enum WallpaperAspectFill {
 
     /// Texture-space crop (origin top-left, 0...1) to sample so `videoSize`
-    /// covers `viewSize` without stretching.
-    static func textureRect(videoSize: CGSize, viewSize: CGSize) -> CGRect {
+    /// covers `viewSize` without stretching. `framing` zooms into that crop
+    /// and moves it; it never leaves the picture, so the view stays covered
+    /// (#419). The standard framing is the centred crop.
+    static func textureRect(videoSize: CGSize, viewSize: CGSize,
+                            framing: WallpaperFraming = .standard) -> CGRect {
+        let centred = centredRect(videoSize: videoSize, viewSize: viewSize)
+        guard framing != .standard, videoSize.width > 0, videoSize.height > 0,
+              viewSize.width > 0, viewSize.height > 0 else { return centred }
+        let width = centred.width / framing.zoom
+        let height = centred.height / framing.zoom
+        return CGRect(x: min(max(framing.anchorX - width / 2, 0), 1 - width),
+                      y: min(max(framing.anchorY - height / 2, 0), 1 - height),
+                      width: width, height: height)
+    }
+
+    /// Where a layer holding the whole picture goes so that `bounds` shows
+    /// exactly `textureRect`. The layer's y axis points up.
+    static func layerFrame(showing textureRect: CGRect, in bounds: CGRect) -> CGRect {
+        guard textureRect.width > 0, textureRect.height > 0 else { return bounds }
+        let width = bounds.width / textureRect.width
+        let height = bounds.height / textureRect.height
+        return CGRect(x: bounds.minX - textureRect.minX * width,
+                      y: bounds.minY - (1 - textureRect.maxY) * height,
+                      width: width, height: height)
+    }
+
+    private static func centredRect(videoSize: CGSize, viewSize: CGSize) -> CGRect {
         guard videoSize.width > 0, videoSize.height > 0,
               viewSize.width > 0, viewSize.height > 0 else {
             return CGRect(x: 0, y: 0, width: 1, height: 1)
@@ -65,17 +90,19 @@ enum WallpaperAspectFit {
 /// The layout a Metal quad is built for. It belongs to the frame being
 /// drawn, not to the latest load: after a switch, the previous video's last
 /// frame stays on screen until the next video's first frame arrives, and it
-/// keeps its own video's crop and scaling meanwhile (#307).
+/// keeps its own video's crop, scaling and framing meanwhile (#307).
 struct WallpaperFrameCrop: Equatable {
     /// Display size of the video the drawn frame came from.
     let videoSize: CGSize
     let viewSize: CGSize
     var scaling: WallpaperScaling = .fill
+    var framing: WallpaperFraming = .standard
 
     /// The aspect-fill crop: the whole picture in Fill, the backdrop in
-    /// Fit with Blurred Backdrop.
+    /// Fit with Blurred Backdrop. Only Fill uses the framing (#419).
     var textureRect: CGRect {
-        WallpaperAspectFill.textureRect(videoSize: videoSize, viewSize: viewSize)
+        WallpaperAspectFill.textureRect(videoSize: videoSize, viewSize: viewSize,
+                                        framing: scaling == .fill ? framing : .standard)
     }
 
     /// The share of the view the whole frame takes in Fit with Blurred
@@ -93,8 +120,9 @@ struct WallpaperFrameCrop: Equatable {
     /// The layout to build before drawing a frame of a `videoSize` video, or
     /// nil when the quad built for `current` already matches.
     static func rebuild(_ current: WallpaperFrameCrop?, forFrameOf videoSize: CGSize,
-                        viewSize: CGSize, scaling: WallpaperScaling = .fill) -> WallpaperFrameCrop? {
-        let crop = WallpaperFrameCrop(videoSize: videoSize, viewSize: viewSize, scaling: scaling)
+                        viewSize: CGSize, scaling: WallpaperScaling = .fill,
+                        framing: WallpaperFraming = .standard) -> WallpaperFrameCrop? {
+        let crop = WallpaperFrameCrop(videoSize: videoSize, viewSize: viewSize, scaling: scaling, framing: framing)
         return crop == current ? nil : crop
     }
 }
