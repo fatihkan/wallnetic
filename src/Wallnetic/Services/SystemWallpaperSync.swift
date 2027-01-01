@@ -29,20 +29,22 @@ final class SystemWallpaperSync: ObservableObject {
     /// Last frame applied per display (CGDirectDisplayID → frame URL). Keyed
     /// by display id, not localizedName, so identical monitors don't collide.
     private var appliedFrames: [CGDirectDisplayID: URL] = [:]
-    /// Extractions in flight, by still file (video and loop range), with the
-    /// displays waiting for each. A later request for the same still joins
-    /// them instead of starting a second extraction (slideshow, per-Space
-    /// switching, two displays showing one video).
-    private var inFlight: [URL: Set<CGDirectDisplayID>] = [:]
-    /// The still each display asked for last, and the video it came from. A
-    /// finished extraction applies only to displays that still want it, and a
-    /// range edit resyncs the displays whose video it changed.
-    private var requestedFrames: [CGDirectDisplayID: URL] = [:]
+    private var requests = SystemWallpaperStillRequests()
+    /// The video each display's last requested still came from, so an edit
+    /// resyncs the displays whose video it changed.
     private var syncedVideos: [CGDirectDisplayID: URL] = [:]
     private var started = false
     /// Loop ranges as of the last sync, to resync only the edited videos.
     private var syncedTrims: [String: PlaybackTrim] = [:]
     private var trimObserver: AnyCancellable?
+    /// Framings and scalings as of the last edit, for the same reason (#419).
+    private var syncedFramings: [String: WallpaperFraming] = [:]
+    private var framingObserver: AnyCancellable?
+    private var syncedScalings: [String: WallpaperScaling] = [:]
+    private var scalingObserver: AnyCancellable?
+    /// The renderer the desktop runs with. Read once, like
+    /// `DesktopWindowController`: a change needs a relaunch.
+    private var usesMetal = true
 
     private init() {}
 
@@ -53,6 +55,7 @@ final class SystemWallpaperSync: ObservableObject {
     func start() {
         guard !started else { return }
         started = true
+        usesMetal = WallpaperStageModel.rendererUsesMetal
 
         let center = NotificationCenter.default
         observers.append(center.addObserver(
@@ -107,18 +110,48 @@ final class SystemWallpaperSync: ObservableObject {
         trimObserver = PlaybackTrimStore.shared.$trims.dropFirst().sink { [weak self] trims in
             Task { @MainActor [weak self] in self?.resyncEditedRanges(trims) }
         }
+        // So does a framing edit, and a scaling edit of a framed wallpaper.
+        syncedFramings = WallpaperFramingStore.shared.framings
+        framingObserver = WallpaperFramingStore.shared.$framings.dropFirst().sink { [weak self] framings in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                let changed = Self.changedPaths(from: self.syncedFramings, to: framings)
+                self.syncedFramings = framings
+                self.resyncOutdatedStills(of: changed)
+            }
+        }
+        syncedScalings = WallpaperScalingStore.shared.scalings
+        scalingObserver = WallpaperScalingStore.shared.$scalings.dropFirst().sink { [weak self] scalings in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                let changed = Self.changedPaths(from: self.syncedScalings, to: scalings)
+                self.syncedScalings = scalings
+                self.resyncOutdatedStills(of: changed)
+            }
+        }
     }
 
     /// Resyncs only the displays showing a video whose range was added,
     /// edited or removed.
     private func resyncEditedRanges(_ trims: [String: PlaybackTrim]) {
-        let changed = Set(trims.keys).union(syncedTrims.keys).filter { trims[$0] != syncedTrims[$0] }
+        let changed = Self.changedPaths(from: syncedTrims, to: trims)
         syncedTrims = trims
         guard isEnabled, !changed.isEmpty else { return }
-        // The displays playing an edited video now. Cleared displays play
-        // nothing and keep their still.
-        let videos = (playingVideos() ?? syncedVideos).filter { changed.contains($0.value.standardizedFileURL.path) }
-        syncGrouped(videos)
+        syncGrouped(displays(playing: changed))
+    }
+
+    /// Resyncs the displays showing a video whose framing or scaling was
+    /// edited, where the edit gives them another still. Without a framing, a
+    /// scaling edit does not.
+    private func resyncOutdatedStills(of changed: Set<String>) {
+        guard isEnabled, !changed.isEmpty else { return }
+        syncOutdated(displays(playing: changed))
+    }
+
+    /// The displays playing one of these videos now. Cleared displays play
+    /// nothing and keep their still.
+    private func displays(playing paths: Set<String>) -> [CGDirectDisplayID: URL] {
+        (playingVideos() ?? syncedVideos).filter { paths.contains($0.value.standardizedFileURL.path) }
     }
 
     /// What each connected display plays now, from the desktop windows. Nil
@@ -134,22 +167,47 @@ final class SystemWallpaperSync: ObservableObject {
     }
 
     /// The still a display needs for the video it plays now.
-    private func expectedFrame(for video: URL) -> URL {
-        let trim = TrimmedVideoAsset.usableTrim(PlaybackTrimStore.shared.trim(for: video), for: video)
-        return Self.framesDirectory().appendingPathComponent(Self.frameFileName(for: video, trim: trim))
+    private func still(for video: URL, on screen: NSScreen) -> SystemWallpaperStill {
+        SystemWallpaperStill(
+            video: video,
+            trim: TrimmedVideoAsset.usableTrim(PlaybackTrimStore.shared.trim(for: video), for: video),
+            framing: WallpaperFramingStore.shared.framing(for: video),
+            scaling: WallpaperScalingStore.shared.scaling(for: video),
+            usesMetal: usesMetal, displaySize: Self.pixelSize(of: screen)
+        )
+    }
+
+    private static func frameURL(of still: SystemWallpaperStill) -> URL {
+        framesDirectory().appendingPathComponent(still.fileName)
+    }
+
+    private static func pixelSize(of screen: NSScreen) -> CGSize {
+        CGSize(width: (screen.frame.width * screen.backingScaleFactor).rounded(),
+               height: (screen.frame.height * screen.backingScaleFactor).rounded())
     }
 
     /// Syncs displays whose last requested still is not the one for what they
     /// play now: a display connected or reconnected since, or one whose video
-    /// changed without a still sync. A still that failed to extract is tried
-    /// again only once its video or range changes.
+    /// changed without a still sync. So is a framed still after its display
+    /// changed resolution. A still that failed to extract is tried again only
+    /// once its video, range, framing or display size changes.
     private func syncOutdatedDisplays() {
         guard let playing = playingVideos() else { return }
-        syncGrouped(playing.filter { requestedFrames[$0.key] != expectedFrame(for: $0.value) })
+        syncOutdated(playing)
     }
 
-    /// Syncs displays grouped by video, so each still is extracted once for
-    /// all displays showing it.
+    private func syncOutdated(_ videos: [CGDirectDisplayID: URL]) {
+        var outdated: [CGDirectDisplayID: URL] = [:]
+        for screen in NSScreen.screens {
+            guard let id = screen.displayID, let video = videos[id],
+                  requests.requested[id] != Self.frameURL(of: still(for: video, on: screen)) else { continue }
+            outdated[id] = video
+        }
+        syncGrouped(outdated)
+    }
+
+    /// Syncs displays grouped by video. `sync` extracts each still once for
+    /// all displays that need it.
     private func syncGrouped(_ videos: [CGDirectDisplayID: URL]) {
         var screensByVideo: [URL: [NSScreen]] = [:]
         for screen in NSScreen.screens {
@@ -197,7 +255,7 @@ final class SystemWallpaperSync: ObservableObject {
         }
         originalsJSON = "{}"
         appliedFrames.removeAll()
-        requestedFrames.removeAll()
+        requests.forgetRequests()
         syncedVideos.removeAll()
     }
 
@@ -206,29 +264,27 @@ final class SystemWallpaperSync: ObservableObject {
     private func sync(videoURL: URL, to screens: [NSScreen]) {
         guard videoURL.isFileURL else { return }
 
-        // A trimmed video's still comes from inside its loop range.
-        let trim = TrimmedVideoAsset.usableTrim(PlaybackTrimStore.shared.trim(for: videoURL), for: videoURL)
-        let frameURL = Self.framesDirectory()
-            .appendingPathComponent(Self.frameFileName(for: videoURL, trim: trim))
-        let targetIDs = screens.compactMap(\.displayID)
-        for id in targetIDs {
-            requestedFrames[id] = frameURL
-            syncedVideos[id] = videoURL
+        // Without a framing all displays share one still.
+        for (still, screens) in SystemWallpaperStill.group(screens, by: { self.still(for: videoURL, on: $0) }) {
+            sync(still, to: screens)
         }
+    }
+
+    private func sync(_ still: SystemWallpaperStill, to screens: [NSScreen]) {
+        let frameURL = Self.frameURL(of: still)
+        let targetIDs = screens.compactMap(\.displayID)
+        requests.request(frameURL, for: targetIDs)
+        for id in targetIDs { syncedVideos[id] = still.video }
 
         if FileManager.default.fileExists(atPath: frameURL.path) {
             apply(frameURL: frameURL, to: screens)
             return
         }
-
-        if inFlight[frameURL] != nil {
-            inFlight[frameURL]?.formUnion(targetIDs)
-            return
-        }
-        inFlight[frameURL] = Set(targetIDs)
+        guard requests.beginExtraction(of: frameURL, for: targetIDs) else { return }
 
         // The largest connected display bounds the extraction, so displays
-        // that join while it runs get a large enough still too.
+        // that join while it runs get a large enough still too. A framed
+        // still is sized for its own display instead.
         let maxSize = NSScreen.screens.reduce(CGSize(width: 1920, height: 1080)) { acc, screen in
             let px = CGSize(width: screen.frame.width * screen.backingScaleFactor,
                             height: screen.frame.height * screen.backingScaleFactor)
@@ -237,21 +293,21 @@ final class SystemWallpaperSync: ObservableObject {
 
         // Only immutable Sendable values cross the await (Xcode 15.2 WMO).
         Task { [weak self] in
-            let extracted = await Self.extractFrame(videoURL: videoURL, trim: trim, maxSize: maxSize, to: frameURL)
+            let extracted = await Self.extractFrame(still, maxSize: maxSize, to: frameURL)
             guard let self else { return }
-            let waiting = self.inFlight.removeValue(forKey: frameURL) ?? []
+            let wanting = self.requests.finishExtraction(of: frameURL)
             guard extracted, self.isEnabled else { return }
-            // Re-resolve screens at apply time, by stable display id. A display
-            // that asked for another still meanwhile (a newer range or
-            // wallpaper) keeps that one.
+            // Re-resolve screens at apply time, by stable display id.
             let targets = NSScreen.screens.filter { screen in
-                guard let id = screen.displayID else { return false }
-                return waiting.contains(id) && self.requestedFrames[id] == frameURL
+                screen.displayID.map(wanting.contains) ?? false
             }
             self.apply(frameURL: frameURL, to: targets)
             // Stills in use as any display's picture stay, including ones
-            // applied before this session.
+            // applied before this session. So do those just written for
+            // another display and not applied yet: with a framing, each
+            // display can have its own.
             let inUse = Set(self.appliedFrames.values)
+                .union(self.requests.requested.values)
                 .union(NSScreen.screens.compactMap { NSWorkspace.shared.desktopImageURL(for: $0) })
             Self.cleanupFrames(in: Self.framesDirectory(), keepingNewest: 8, protecting: inUse)
         }
@@ -308,14 +364,22 @@ final class SystemWallpaperSync: ObservableObject {
     // MARK: - Frame Extraction
 
     /// Extracts a representative still and writes it as JPEG. Runs off the
-    /// main actor; touches no shared state.
-    nonisolated private static func extractFrame(
-        videoURL: URL, trim: PlaybackTrim?, maxSize: CGSize, to destination: URL
+    /// main actor; touches no shared state. `maxSize` bounds a still of the
+    /// whole picture; a framed one is cropped for its display (#419).
+    nonisolated static func extractFrame(
+        _ still: SystemWallpaperStill, maxSize: CGSize, to destination: URL
     ) async -> Bool {
-        let asset = AVURLAsset(url: videoURL)
+        let trim = still.trim
+        let isFramed = still.framing != .standard
+        let asset = AVURLAsset(url: still.video)
         let generator = AVAssetImageGenerator(asset: asset)
         generator.appliesPreferredTrackTransform = true
-        generator.maximumSize = maxSize
+        if !isFramed {
+            generator.maximumSize = maxSize
+        } else if let videoSize = await WallpaperFramingModel.displaySize(of: still.video),
+                  videoSize.width > 0, videoSize.height > 0 {
+            generator.maximumSize = still.extractionSize(videoSize: videoSize)
+        }
         // Default (loose) tolerances: keyframe-aligned and fast.
 
         do {
@@ -330,7 +394,12 @@ final class SystemWallpaperSync: ObservableObject {
                 let duration = (try? await asset.load(.duration).seconds) ?? 0
                 time = CMTime(seconds: frameTime(forDuration: duration), preferredTimescale: 600)
             }
-            let (cgImage, _) = try await generator.image(at: time)
+            var cgImage = try await generator.image(at: time).image
+            if isFramed {
+                let crop = still.cropRect(imageSize: CGSize(width: cgImage.width, height: cgImage.height))
+                guard let cropped = cgImage.cropping(to: crop) else { return false }
+                cgImage = cropped
+            }
 
             let rep = NSBitmapImageRep(cgImage: cgImage)
             guard let data = rep.representation(using: .jpeg, properties: [.compressionFactor: 0.9]) else {
@@ -358,15 +427,29 @@ final class SystemWallpaperSync: ObservableObject {
 
     /// Stable per-video frame filename, so a video applied again later
     /// reuses its cached frame and the wallpaper agent sees a fresh URL
-    /// whenever the video, or its loop range, actually changes.
-    nonisolated static func frameFileName(for videoURL: URL, trim: PlaybackTrim? = nil) -> String {
+    /// whenever the video, its loop range or its framing actually changes. A
+    /// framed still is cropped for one display size, so that is in its name
+    /// too. Without a framing the name is the same for every display.
+    nonisolated static func frameFileName(for videoURL: URL, trim: PlaybackTrim? = nil,
+                                          framing: WallpaperFraming = .standard,
+                                          displaySize: CGSize = .zero) -> String {
         var key = videoURL.path
         if let trim {
             key += "|\(trim.start.value)/\(trim.start.timescale)-\(trim.end.value)/\(trim.end.timescale)"
         }
+        if framing != .standard {
+            key += "|framing \(framing.zoom)@\(framing.anchorX),\(framing.anchorY)" // l10n:ignore
+            key += " \(Int(displaySize.width))x\(Int(displaySize.height))"
+        }
         let digest = SHA256.hash(data: Data(key.utf8))
         let hex = digest.map { String(format: "%02x", $0) }.joined().prefix(16)
         return "frame-\(hex).jpg"
+    }
+
+    /// The paths whose setting was added, edited or removed.
+    nonisolated static func changedPaths<Value: Equatable>(from old: [String: Value],
+                                                           to new: [String: Value]) -> Set<String> {
+        Set(new.keys).union(old.keys).filter { new[$0] != old[$0] }
     }
 
     nonisolated static func framesDirectory() -> URL {

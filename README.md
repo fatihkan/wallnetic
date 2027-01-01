@@ -127,6 +127,8 @@ later.
 - Seamless looping with zero stuttering
 - [Trim](docs/LOOP_RANGE.md): loop only part of a Library video, set frame
   by frame, without modifying or re-encoding the original
+- [Framing](docs/SCALING.md#framing-zoom-and-position-419): zoom in and choose which part of the
+  picture stays on screen, saved per wallpaper
 - [Optimized copies](docs/OPTIMIZED_VIDEO_COPIES.md): an optional, separate copy of a heavy video;
   the original is never changed
 - [Storage settings](docs/LIBRARY_STORAGE.md): see how much space the Library uses and clear unused caches
