@@ -21,6 +21,10 @@ protocol WallpaperRenderer: AnyObject {
     func prepareScaling(_ scaling: WallpaperScaling)
     /// An edit to the loaded video's scaling, shown without a reload.
     func applyScaling(_ scaling: WallpaperScaling)
+    /// The framing of the video about to be loaded. Called before `loadVideo`.
+    func prepareFraming(_ framing: WallpaperFraming)
+    /// An edit to the loaded video's framing, shown without a reload.
+    func applyFraming(_ framing: WallpaperFraming)
     func play()
     func pause()
     func stop()
@@ -59,6 +63,10 @@ extension WallpaperRenderer {
     /// AVPlayer renderer is one: its video layer cannot be drawn twice.
     func prepareScaling(_ scaling: WallpaperScaling) {}
     func applyScaling(_ scaling: WallpaperScaling) {}
+
+    /// For stand-ins that draw no video. Both real renderers frame it.
+    func prepareFraming(_ framing: WallpaperFraming) {}
+    func applyFraming(_ framing: WallpaperFraming) {}
 }
 
 // Conform VideoRenderer to the protocol
@@ -115,6 +123,8 @@ class DesktopWindowController {
     private var trimObserver: AnyCancellable?
     private let scalingStore: WallpaperScalingStore
     private var scalingObserver: AnyCancellable?
+    private let framingStore: WallpaperFramingStore
+    private var framingObserver: AnyCancellable?
     /// The optional desktop clock (#311). It only receives values.
     private let clock: DesktopClockCoordinator
     /// The optional desktop companion (#370). It receives the same values.
@@ -123,12 +133,14 @@ class DesktopWindowController {
     private let makeRenderer: (_ useMetal: Bool) -> WallpaperRenderer
 
     init(trimStore: PlaybackTrimStore = .shared, scalingStore: WallpaperScalingStore = .shared,
+         framingStore: WallpaperFramingStore = .shared,
          clock: DesktopClockCoordinator = DesktopClockCoordinator(),
          companion: DesktopCompanionCoordinator = DesktopCompanionCoordinator(),
          makeRenderer: @escaping (_ useMetal: Bool) -> WallpaperRenderer = DesktopWindowController.defaultRenderer) {
         self.useMetalRenderer = WallpaperManager.shared.useMetalRenderer
         self.trimStore = trimStore
         self.scalingStore = scalingStore
+        self.framingStore = framingStore
         self.clock = clock
         self.companion = companion
         self.makeRenderer = makeRenderer
@@ -140,6 +152,9 @@ class DesktopWindowController {
         }
         scalingObserver = scalingStore.$scalings.dropFirst().sink { [weak self] scalings in
             self?.applyScalingEdits(scalings)
+        }
+        framingObserver = framingStore.$framings.dropFirst().sink { [weak self] framings in
+            self?.applyFramingEdits(framings)
         }
         durationPlayback.onChange = { [weak self] in self?.refreshPlaybackLifecycle() }
         // Calm Mode, the thermal hold and the playback rules (#350) are
@@ -364,6 +379,7 @@ class DesktopWindowController {
             // The renderer keeps the previous player until the next item is
             // ready, which is the hitch-free swap.
             renderer.prepareScaling(scalingStore.scaling(for: url))
+            renderer.prepareFraming(framingStore.framing(for: url))
             renderer.loadVideo(url: url, trim: trimStore.trim(for: url))
             durationPlayback.setWallpaper(url, renderer: renderer, on: s,
                                           preferences: PauseAfterSettings.shared.preferences)
@@ -403,6 +419,14 @@ class DesktopWindowController {
     private func applyScalingEdits(_ scalings: [String: WallpaperScaling]) {
         for (id, url) in screenWallpaperURLs {
             renderers[id]?.applyScaling(WallpaperScalingStore.scaling(for: url, in: scalings))
+        }
+    }
+
+    /// A framing edit moves the picture on the displays showing that video,
+    /// in the same way as a scaling edit.
+    private func applyFramingEdits(_ framings: [String: WallpaperFraming]) {
+        for (id, url) in screenWallpaperURLs {
+            renderers[id]?.applyFraming(WallpaperFramingStore.framing(for: url, in: framings))
         }
     }
 
@@ -659,6 +683,7 @@ class DesktopWindowController {
             if let url, let renderer = renderers[id] {
                 screenWallpaperURLs[id] = url
                 renderer.prepareScaling(scalingStore.scaling(for: url))
+                renderer.prepareFraming(framingStore.framing(for: url))
                 renderer.loadVideo(url: url, trim: trimStore.trim(for: url))
                 durationPlayback.setWallpaper(url, renderer: renderer, on: id,
                                               preferences: PauseAfterSettings.shared.preferences)
@@ -769,6 +794,7 @@ class DesktopWindowController {
         statusObservers.removeAll()
         trimObserver = nil
         scalingObserver = nil
+        framingObserver = nil
         onDisplayStatusesChanged = nil
         durationSettingsObserver = nil
         calmSettingsObserver = nil

@@ -12,7 +12,8 @@ import QuartzCore
 class VideoRenderer: NSObject {
     let view: NSView
 
-    private var playerLayer: AVPlayerLayer { (view as! PlayerHostView).playerLayer }
+    private var hostView: PlayerHostView { view as! PlayerHostView }
+    private var playerLayer: AVPlayerLayer { hostView.playerLayer }
 
     private var player: AVPlayer?
     private var itemStatusObserver: NSKeyValueObservation?
@@ -34,6 +35,11 @@ class VideoRenderer: NSObject {
     private(set) var appliedTrim: PlaybackTrim?
     /// The range the latest load asked for, once it matched the file.
     private var requestedTrim: PlaybackTrim?
+    /// Framing of the video being loaded, set before `loadVideo`.
+    private var loadFraming: WallpaperFraming = .standard
+    /// The video the current player plays. It is not `loadedURL` while
+    /// another video loads, or after that load failed.
+    private var playerURL: URL?
 
     var trimOutcome: (url: URL, applied: Bool)? {
         guard pendingTrimReload == nil, playerGeneration == loadGeneration,
@@ -55,6 +61,22 @@ class VideoRenderer: NSObject {
 
     deinit {
         cleanup()
+    }
+
+    // MARK: - Framing
+
+    /// The framing of the video about to be loaded. Call before `loadVideo`.
+    func prepareFraming(_ framing: WallpaperFraming) {
+        loadFraming = framing
+    }
+
+    /// An edit to the loaded video's framing. It moves the layer at once,
+    /// also while paused, and never touches the player. A previous video
+    /// still on screen keeps its own framing.
+    func applyFraming(_ framing: WallpaperFraming) {
+        loadFraming = framing
+        guard let loadedURL, playerURL == loadedURL else { return }
+        hostView.place(videoSize: hostView.videoSize, framing: framing)
     }
 
     // MARK: - Video Loading
@@ -88,8 +110,15 @@ class VideoRenderer: NSObject {
                     return
                 }
                 let playback = await TrimmedVideoAsset.playbackAsset(for: asset, trim: trim)
+                // The framing needs the same size as the Metal renderer's.
+                // Without one the video is filled and centred.
+                var videoSize = CGSize.zero
+                if let track = try? await asset.loadTracks(withMediaType: .video).first {
+                    videoSize = (try? await TrimmedVideoAsset.displaySize(of: track)) ?? .zero
+                }
                 guard !Task.isCancelled, generation == self.loadGeneration else { return }
-                self.setupPlayer(with: playback.asset, trim: playback.trim, generation: generation)
+                self.setupPlayer(with: playback.asset, trim: playback.trim, videoSize: videoSize,
+                                 generation: generation)
             } catch {
                 guard !Task.isCancelled, let self, generation == self.loadGeneration else { return }
                 self.failLoading(.loadFailed)
@@ -142,7 +171,7 @@ class VideoRenderer: NSObject {
         playbackMonitor.fail(failure)
     }
 
-    private func setupPlayer(with asset: AVAsset, trim: PlaybackTrim?, generation: UInt64) {
+    private func setupPlayer(with asset: AVAsset, trim: PlaybackTrim?, videoSize: CGSize, generation: UInt64) {
         guard generation == loadGeneration else { return }
 
         let playerItem = AVPlayerItem(asset: asset)
@@ -166,7 +195,8 @@ class VideoRenderer: NSObject {
             switch item.status {
             case .readyToPlay:
                 DispatchQueue.main.async {
-                    self.attachIfCurrent(player: newPlayer, item: playerItem, trim: trim, generation: generation)
+                    self.attachIfCurrent(player: newPlayer, item: playerItem, trim: trim,
+                                         videoSize: videoSize, generation: generation)
                 }
             case .failed:
                 DispatchQueue.main.async {
@@ -182,7 +212,7 @@ class VideoRenderer: NSObject {
     private var loopObserver: NSObjectProtocol?
 
     private func attachIfCurrent(player newPlayer: AVPlayer, item: AVPlayerItem, trim: PlaybackTrim?,
-                                 generation: UInt64) {
+                                 videoSize: CGSize, generation: UInt64) {
         guard generation == loadGeneration else { return }
         guard player !== newPlayer else { return }
 
@@ -190,6 +220,7 @@ class VideoRenderer: NSObject {
 
         player = newPlayer
         playerGeneration = generation
+        playerURL = loadedURL
         appliedTrim = trim
         itemStatusObserver = nil
 
@@ -214,7 +245,7 @@ class VideoRenderer: NSObject {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         playerLayer.videoGravity = .resizeAspectFill
-        playerLayer.frame = view.bounds
+        hostView.place(videoSize: videoSize, framing: loadFraming)
         playerLayer.player = newPlayer
         CATransaction.commit()
         view.needsLayout = true
@@ -280,6 +311,7 @@ class VideoRenderer: NSObject {
         pendingTrimReload = nil
         trimReloadGeneration = nil
         playerGeneration = nil
+        playerURL = nil
         itemStatusObserver = nil
         readyObserver = nil
         if let loopObserver {
@@ -361,9 +393,13 @@ class VideoRenderer: NSObject {
 /// Hosts `AVPlayerLayer` as a *sublayer*. Using the player layer as the
 /// view's backing layer lets AppKit overwrite `contentsGravity` to `.resize`,
 /// which stretches the video. A sublayer with `.resizeAspectFill` keeps
-/// aspect and crops to fill.
+/// aspect and crops to fill. A framing enlarges the layer to the whole
+/// picture and moves it, and the view clips what lies outside (#419).
 private final class PlayerHostView: NSView {
     let playerLayer = WallpaperPlayerLayer()
+    /// Display size and framing of the player's video.
+    private(set) var videoSize: CGSize = .zero
+    private var framing: WallpaperFraming = .standard
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -386,10 +422,28 @@ private final class PlayerHostView: NSView {
 
     override func layout() {
         super.layout()
-        guard playerLayer.frame != bounds else { return }
+        placePlayerLayer()
+    }
+
+    func place(videoSize: CGSize, framing: WallpaperFraming) {
+        self.videoSize = videoSize
+        self.framing = framing
+        placePlayerLayer()
+    }
+
+    /// The standard framing keeps the layer at the view's bounds, where its
+    /// gravity makes the centred crop. So does a video of unknown size.
+    private func placePlayerLayer() {
+        let isFramed = framing != .standard && videoSize.width > 0 && videoSize.height > 0
+            && bounds.width > 0 && bounds.height > 0
+        let frame = isFramed ? WallpaperAspectFill.layerFrame(
+            showing: WallpaperAspectFill.textureRect(videoSize: videoSize, viewSize: bounds.size, framing: framing),
+            in: bounds) : bounds
+        if clipsToBounds != isFramed { clipsToBounds = isFramed }
+        guard playerLayer.frame != frame else { return }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        playerLayer.frame = bounds
+        playerLayer.frame = frame
         CATransaction.commit()
     }
 }

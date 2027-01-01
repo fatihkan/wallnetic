@@ -105,14 +105,21 @@ final class MetalVideoRenderer: NSObject {
         /// How this frame's video is placed. Like the crop it follows the
         /// frame; an edit to the playing video's scaling updates it.
         var scaling: WallpaperScaling
+        /// Which part of this frame's video is shown, kept like `scaling`.
+        var framing: WallpaperFraming
+        /// The video this frame came from.
+        let source: URL?
         private var backing: CVMetalTexture?
         private let cache: CVMetalTextureCache
 
         init(texture: MTLTexture, videoSize: CGSize, scaling: WallpaperScaling,
+             framing: WallpaperFraming, source: URL?,
              backing: CVMetalTexture, cache: CVMetalTextureCache) {
             self.texture = texture
             self.videoSize = videoSize
             self.scaling = scaling
+            self.framing = framing
+            self.source = source
             self.backing = backing
             self.cache = cache
         }
@@ -139,6 +146,13 @@ final class MetalVideoRenderer: NSObject {
     private var loadScaling: WallpaperScaling = .fill
     /// Scaling of the current player's video, given to its frames.
     private(set) var playerScaling: WallpaperScaling = .fill
+    /// Framing of the video being loaded, set before `loadVideo`.
+    private var loadFraming: WallpaperFraming = .standard
+    /// Framing of the current player's video, given to its frames.
+    private var playerFraming: WallpaperFraming = .standard
+    /// The video the current player plays. It is not `loadedURL` while
+    /// another video loads, or after that load failed.
+    private var playerURL: URL?
     private var lastPresentedSeconds: Double = -1
     private var hasLoggedFrameColorInfo = false
     private var loopObserver: NSObjectProtocol?
@@ -345,9 +359,10 @@ final class MetalVideoRenderer: NSObject {
 
     /// Rebuilds the fullscreen quad only when the frame about to be drawn
     /// comes from a video of another size, or the view size changed.
-    private func prepareQuad(forFrameOf videoSize: CGSize, viewSize: CGSize, scaling: WallpaperScaling) {
+    private func prepareQuad(forFrameOf videoSize: CGSize, viewSize: CGSize, scaling: WallpaperScaling,
+                             framing: WallpaperFraming) {
         guard let crop = WallpaperFrameCrop.rebuild(quadCrop, forFrameOf: videoSize, viewSize: viewSize,
-                                                    scaling: scaling) else { return }
+                                                    scaling: scaling, framing: framing) else { return }
         let rect = crop.textureRect
         let u0 = Float(rect.minX)
         let u1 = Float(rect.maxX)
@@ -488,6 +503,29 @@ final class MetalVideoRenderer: NSObject {
         if changed { metalView.draw() }
     }
 
+    // MARK: - Framing
+
+    /// The framing of the video about to be loaded. Call before `loadVideo`.
+    func prepareFraming(_ framing: WallpaperFraming) {
+        loadFraming = framing
+    }
+
+    /// An edit to the loaded video's framing. It shows at once, also while
+    /// paused, and never restarts the player. A previous video still on
+    /// screen keeps its own framing.
+    func applyFraming(_ framing: WallpaperFraming) {
+        renderLock.lock()
+        loadFraming = framing
+        if let loadedURL, playerURL == loadedURL { playerFraming = framing }
+        var changed = false
+        if let frame = currentFrame, frame.source == loadedURL, frame.framing != framing {
+            frame.framing = framing
+            changed = true
+        }
+        renderLock.unlock()
+        if changed { metalView.draw() }
+    }
+
     // MARK: - Video Loading
 
     func loadVideo(url: URL, trim: PlaybackTrim?) {
@@ -522,10 +560,7 @@ final class MetalVideoRenderer: NSObject {
                 var videoSize = CGSize.zero
                 var isHDR = false
                 if let track = try await asset.loadTracks(withMediaType: .video).first {
-                    let natural = try await track.load(.naturalSize)
-                    let transform = try await track.load(.preferredTransform)
-                    let displayed = CGRect(origin: .zero, size: natural).applying(transform)
-                    videoSize = CGSize(width: abs(displayed.width), height: abs(displayed.height))
+                    videoSize = try await TrimmedVideoAsset.displaySize(of: track)
                     isHDR = await Self.isHDRSource(track)
                 }
 
@@ -706,6 +741,8 @@ final class MetalVideoRenderer: NSObject {
         videoOutput = output
         playerVideoSize = videoSize
         playerScaling = loadScaling
+        playerFraming = loadFraming
+        playerURL = loadedURL
         player = newPlayer
         appliedTrim = trim
         playerGeneration = generation
@@ -888,6 +925,7 @@ final class MetalVideoRenderer: NSObject {
 
         videoOutput = nil
         player = nil
+        playerURL = nil
         appliedTrim = nil
         currentFrame = nil
         hasPresentedFrame = false
@@ -924,13 +962,15 @@ final class MetalVideoRenderer: NSObject {
         lastPresentedSeconds = seconds
         logFrameColorInfoOnce(pixelBuffer)
         guard let frame = createTexture(from: pixelBuffer, videoSize: playerVideoSize,
-                                        scaling: playerScaling) else { return nil }
+                                        scaling: playerScaling, framing: playerFraming,
+                                        source: playerURL) else { return nil }
         frameGeneration = playerGeneration
         return frame
     }
 
     private func createTexture(from pixelBuffer: CVPixelBuffer, videoSize: CGSize,
-                               scaling: WallpaperScaling) -> VideoFrame? {
+                               scaling: WallpaperScaling, framing: WallpaperFraming,
+                               source: URL?) -> VideoFrame? {
         guard let textureCache = textureCache else { return nil }
 
         let width = CVPixelBufferGetWidth(pixelBuffer)
@@ -955,6 +995,7 @@ final class MetalVideoRenderer: NSObject {
 
         guard let texture = CVMetalTextureGetTexture(cvTexture) else { return nil }
         return VideoFrame(texture: texture, videoSize: videoSize, scaling: scaling,
+                          framing: framing, source: source,
                           backing: cvTexture, cache: textureCache)
     }
 }
@@ -964,7 +1005,8 @@ final class MetalVideoRenderer: NSObject {
 extension MetalVideoRenderer: MTKViewDelegate {
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {
         guard let frame = currentFrame else { return }
-        prepareQuad(forFrameOf: frame.videoSize, viewSize: size, scaling: frame.scaling)
+        prepareQuad(forFrameOf: frame.videoSize, viewSize: size, scaling: frame.scaling,
+                    framing: frame.framing)
     }
 
     func draw(in view: MTKView) {
@@ -979,7 +1021,8 @@ extension MetalVideoRenderer: MTKViewDelegate {
         // the real wallpaper. Keep the last texture on screen across pause
         // and across a reload until the next frame arrives, with its own crop.
         guard let frame = currentFrame else { return }
-        prepareQuad(forFrameOf: frame.videoSize, viewSize: viewSize, scaling: frame.scaling)
+        prepareQuad(forFrameOf: frame.videoSize, viewSize: viewSize, scaling: frame.scaling,
+                    framing: frame.framing)
         guard let vertexBuffer,
               let drawable = view.currentDrawable,
               let renderPassDescriptor = view.currentRenderPassDescriptor,

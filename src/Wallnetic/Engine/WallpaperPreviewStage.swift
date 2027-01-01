@@ -17,7 +17,7 @@ protocol WallpaperPreviewStaging: AnyObject {
 
 /// One wallpaper drawn the way a display's wallpaper window draws it, inside
 /// a view the preview sheet hosts (#349): the same renderer, loop range,
-/// scaling, effects and Desktop Clock. It owns one extra player while it
+/// scaling, saved framing, effects and Desktop Clock. It owns one extra player while it
 /// lives and none after `stop()`. It never touches the desktop.
 final class WallpaperPreviewStage: WallpaperPreviewStaging {
     /// The renderer view with the clock above it, like a wallpaper window's
@@ -65,6 +65,7 @@ final class WallpaperPreviewStage: WallpaperPreviewStaging {
             self.onFirstFrame?()
         }
         renderer.prepareScaling(scaling)
+        renderer.prepareFraming(WallpaperFramingStore.shared.framing(for: url))
         renderer.loadVideo(url: url, trim: PlaybackTrimStore.shared.trim(for: url))
         // A renderer shows its first frame only while playing; with
         // `autoplay` off it is paused again as soon as that frame arrives.
