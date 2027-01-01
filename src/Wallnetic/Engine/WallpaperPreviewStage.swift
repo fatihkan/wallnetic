@@ -10,15 +10,17 @@ protocol WallpaperPreviewStaging: AnyObject {
     var onFirstFrame: (() -> Void)? { get set }
     func layout(size: CGSize, visibleFraction: CGRect, scale: CGFloat)
     func setScaling(_ scaling: WallpaperScaling)
+    /// Shows a framing without storing it.
+    func setFraming(_ framing: WallpaperFraming)
     func play()
     func pause()
     func stop()
 }
 
 /// One wallpaper drawn the way a display's wallpaper window draws it, inside
-/// a view the preview sheet hosts (#349): the same renderer, loop range,
-/// scaling, saved framing, effects and Desktop Clock. It owns one extra player while it
-/// lives and none after `stop()`. It never touches the desktop.
+/// a view the preview and framing sheets host (#349): the same renderer, loop
+/// range, effects and Desktop Clock, with the scaling and framing the sheet
+/// gives it. It owns one extra player while it lives and none after `stop()`. It never touches the desktop.
 final class WallpaperPreviewStage: WallpaperPreviewStaging {
     /// The renderer view with the clock above it, like a wallpaper window's
     /// content.
@@ -43,7 +45,7 @@ final class WallpaperPreviewStage: WallpaperPreviewStaging {
 
     /// - Parameter autoplay: false shows the first frame and stays paused,
     ///   for Reduce Motion.
-    init(url: URL, scaling: WallpaperScaling, useMetal: Bool, autoplay: Bool) {
+    init(url: URL, scaling: WallpaperScaling, framing: WallpaperFraming, useMetal: Bool, autoplay: Bool) {
         let renderer = DesktopWindowController.defaultRenderer(useMetal: useMetal)
         self.renderer = renderer
         let box = geometry
@@ -65,7 +67,7 @@ final class WallpaperPreviewStage: WallpaperPreviewStaging {
             self.onFirstFrame?()
         }
         renderer.prepareScaling(scaling)
-        renderer.prepareFraming(WallpaperFramingStore.shared.framing(for: url))
+        renderer.prepareFraming(framing)
         renderer.loadVideo(url: url, trim: PlaybackTrimStore.shared.trim(for: url))
         // A renderer shows its first frame only while playing; with
         // `autoplay` off it is paused again as soon as that frame arrives.
@@ -89,6 +91,11 @@ final class WallpaperPreviewStage: WallpaperPreviewStaging {
     func setScaling(_ scaling: WallpaperScaling) {
         guard !isStopped else { return }
         renderer.applyScaling(scaling)
+    }
+
+    func setFraming(_ framing: WallpaperFraming) {
+        guard !isStopped else { return }
+        renderer.applyFraming(framing)
     }
 
     func play() {

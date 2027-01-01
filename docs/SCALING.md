@@ -22,6 +22,39 @@ Choose it from a wallpaper's context menu: **Scaling**.
 - Wallpaper effects and the Desktop Clock apply to the finished picture, in
   both choices. The still image synced to the system wallpaper is unchanged.
 
+## Framing: zoom and position (#419)
+
+Fill crops around the centre. **Adjust Framing…** in the same context menu
+opens a sheet that changes which part of the picture stays on screen. The
+video plays there in the shape of a display: the one that shows the
+wallpaper, or the main display. With several displays, a **Display** menu
+picks another.
+
+| Control | What it does |
+| --- | --- |
+| Drag, pinch | Move the picture and zoom it. |
+| Zoom | From 1× to 3×. 1× shows as much of the picture as Fill can. |
+| Horizontal Position, Vertical Position | 0 % shows the picture's left or top edge, 100 % its right or bottom edge. A direction in which nothing is cropped has no room to move, and its slider is off. |
+| Reset | Back to the centre at 1×. |
+| Save (Return), Cancel (Esc) | Everything in the sheet is a draft. The desktop changes only on Save, at once and without restarting the video. |
+
+- There is one framing per wallpaper, used on every display. Each display
+  crops to its own shape around the same point of the picture and stops at the
+  picture's edge, so no empty edge ever shows.
+- It is saved by file path on this Mac, like the scaling choice, and goes when
+  the wallpaper is removed from the Library. The video file is not changed.
+- If the wallpaper leaves the Library, or its file is replaced, while the
+  sheet is open, Save stores nothing and says so.
+- Fit with Blurred Backdrop shows the whole picture and ignores the framing.
+  The menu item is off while that choice is in use. The AVPlayer renderer
+  always fills, so there the item is always available.
+- The still image synced to the system wallpaper does not use the framing yet.
+
+For maintainers: a saved anchor can lie closer to an edge than a given display
+can centre on. The sheet shows and drags from the point that is really in the
+centre (`WallpaperFramingModel`), and replaces the anchor of an axis only when
+the user moves that axis.
+
 ## How it is drawn
 
 The Metal renderer draws the backdrop from the frame it already has. No

@@ -498,6 +498,47 @@ final class PlaybackRendererTests: XCTestCase {
         try assertShows(edited, "The previous video keeps its own framing")
     }
 
+    /// While the next video waits for its first frame, its scaling leaves the
+    /// previous video's last frame alone (#419).
+    @MainActor
+    func testMetalScalingEditsLeaveThePreviousVideoAlone() async throws {
+        guard MetalVideoRenderer.isSupported else { throw XCTSkip("Metal is unavailable") }
+        let renderer = MetalVideoRenderer()
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 160, height: 100), styleMask: .borderless,
+                              backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        let video = FileManager.default.temporaryDirectory.appendingPathComponent("scaling-\(UUID().uuidString).mov")
+        let broken = video.deletingPathExtension().appendingPathExtension("broken.mov")
+        defer {
+            renderer.stop()
+            window.contentView = nil
+            window.close()
+            try? FileManager.default.removeItem(at: video)
+            try? FileManager.default.removeItem(at: broken)
+        }
+        try await writeShortVideo(to: video, frames: 40, fps: 10, width: 64, height: 36)
+        try Data("not a video".utf8).write(to: broken)
+        window.contentView = renderer.rendererView
+        window.orderFront(nil)
+        renderer.loadVideo(url: video, trim: nil)
+        renderer.play()
+        let deadline = Date().addingTimeInterval(5)
+        while !renderer.playbackMonitor.hasFrameForCurrentLoad, Date() < deadline {
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+        renderer.pause()
+
+        renderer.applyScaling(.fitBlurred)
+        XCTAssertEqual(renderer.quadCrop?.scaling, .fitBlurred, "A paused display shows the edit")
+
+        renderer.prepareScaling(.fill)
+        renderer.loadVideo(url: broken, trim: nil)
+        renderer.applyScaling(.fill)
+        renderer.metalView.draw()
+        XCTAssertEqual(renderer.quadCrop?.scaling, .fitBlurred, "The previous video keeps its own scaling")
+        XCTAssertEqual(renderer.playerScaling, .fitBlurred)
+    }
+
     @MainActor
     func testAVFoundationReplacementGetsFullIntervalAfterItsOwnFirstFrame() async throws {
         try await assertReplacementDuration(VideoRenderer())

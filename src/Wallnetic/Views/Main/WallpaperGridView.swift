@@ -13,6 +13,7 @@ struct WallpaperGridView: View {
     @State private var previewWallpaper: Wallpaper?
     @State private var optimizingWallpaper: Wallpaper?
     @State private var trimmingWallpaper: Wallpaper?
+    @State private var framingWallpaper: Wallpaper?
     @State private var renamingWallpaper: Wallpaper?
     @State private var renameText: String = ""
 
@@ -69,6 +70,7 @@ struct WallpaperGridView: View {
                                 },
                                 onOptimize: { optimizingWallpaper = wallpaper },
                                 onTrim: { trimmingWallpaper = wallpaper },
+                                onAdjustFraming: { framingWallpaper = wallpaper },
                                 onRename: {
                                     renameText = wallpaper.displayName
                                     renamingWallpaper = wallpaper
@@ -108,6 +110,7 @@ struct WallpaperGridView: View {
         }
         .sheet(item: $optimizingWallpaper) { VideoOptimizationSheet(wallpaper: $0) }
         .sheet(item: $trimmingWallpaper) { VideoTrimSheet(wallpaper: $0) }
+        .sheet(item: $framingWallpaper) { WallpaperFramingSheet(wallpaper: $0) }
         .sheet(item: $renamingWallpaper) { wallpaper in
             RenameWallpaperSheet(
                 wallpaper: wallpaper,
@@ -340,6 +343,7 @@ struct WallpaperContextMenu: View {
     var onPreview: (() -> Void)? = nil
     var onOptimize: (() -> Void)? = nil
     var onTrim: (() -> Void)? = nil
+    var onAdjustFraming: (() -> Void)? = nil
     var onRename: (() -> Void)? = nil
 
     var body: some View {
@@ -404,6 +408,14 @@ struct WallpaperContextMenu: View {
                     Text(scaling.title).tag(scaling)
                 }
             }
+        }
+        if let onAdjustFraming {
+            let isAvailable = WallpaperFramingModel.isAvailable(
+                scaling: scalings.scaling(for: wallpaper.url), usesMetal: WallpaperStageModel.rendererUsesMetal)
+            Button(action: onAdjustFraming) { Label("Adjust Framing…", systemImage: "crop") }
+                .disabled(!isAvailable)
+            // A menu shows no help text, so the reason is a line of its own.
+            if !isAvailable { Text("Framing needs Fill scaling") }
         }
 
         if let path = optimizedCopies.originalPath(for: wallpaper.url) {
