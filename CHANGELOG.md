@@ -11,7 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Adjust Framing… in a wallpaper's context menu: zoom in up to 3× and choose
   which part of the picture stays on screen, by dragging and pinching or with
   sliders. The framing is saved per wallpaper, is used on every display and
-  does not change the video file. It needs Fill scaling (#419).
+  does not change the video file. It needs Fill scaling. The still image
+  synced to the system wallpaper shows the same part of the picture, and an
+  optimized copy starts with its original's framing (#419).
 
 ## [1.6.2] — Unreleased
 

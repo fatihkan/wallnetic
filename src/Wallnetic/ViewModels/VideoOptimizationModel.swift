@@ -18,16 +18,19 @@ final class VideoOptimizationModel: ObservableObject {
     private let library: WallpaperReading & WallpaperWriting
     private let refreshLibrary: () -> Void
     private let trims: PlaybackTrimStore
+    private let framings: WallpaperFramingStore
     private var inspection: Task<Void, Never>?
     private var conversion: Task<Void, Never>?
 
     init(source: Wallpaper, optimizer: VideoOptimizing, library: WallpaperReading & WallpaperWriting,
-         refreshLibrary: @escaping () -> Void = {}, trims: PlaybackTrimStore = .shared) {
+         refreshLibrary: @escaping () -> Void = {}, trims: PlaybackTrimStore = .shared,
+         framings: WallpaperFramingStore = .shared) {
         self.source = source
         self.optimizer = optimizer
         self.library = library
         self.refreshLibrary = refreshLibrary
         self.trims = trims
+        self.framings = framings
     }
     var unavailableReason: String? { info?.unavailable[preset] }
     var canStart: Bool { info != nil && unavailableReason == nil && !isLoading && !isWorking && result == nil }
@@ -73,6 +76,9 @@ final class VideoOptimizationModel: ObservableObject {
                 // so the range is copied in a task the cancellation cannot reach.
                 let source = self.source.url
                 let loopRange = await Task { await self.inheritLoopRange(from: source, to: result.url) }.value
+                // The copy has the source's shape, so its framing fits as it is
+                // (#419). From then on each item's framing is edited on its own.
+                framings.setFraming(framings.framing(for: source), for: result.url)
                 refreshLibrary()
                 self.result = result
                 progress = 1

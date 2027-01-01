@@ -119,6 +119,47 @@ final class VideoOptimizationModelTests: XCTestCase {
                        "Copy added to Library. Its loop range could not be kept, so the copy plays in full. Your original is unchanged.")
     }
 
+    /// #419: a copy starts with its original's framing. From then on each
+    /// item's framing is edited on its own.
+    func testCopyInheritsTheFramingOnceItIsInTheLibrary() async throws {
+        let suite = "VideoOptimizationFramings.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let framings = WallpaperFramingStore(defaults: defaults)
+        let framing = WallpaperFraming(zoom: 1.75, anchorX: 0.2, anchorY: 0.9)
+        framings.setFraming(framing, for: source.url)
+        var atRefresh: WallpaperFraming?
+        let model = VideoOptimizationModel(source: source, optimizer: exporter, library: library,
+                                           refreshLibrary: { [result] in atRefresh = framings.framing(for: result!.url) },
+                                           framings: framings)
+        await model.load().value
+        exporter.conversionError = VideoOptimizationError.sourceChanged
+        try await XCTUnwrap(model.start()).value
+        XCTAssertEqual(framings.framings.count, 1, "A failed conversion stores nothing")
+
+        exporter.conversionError = nil
+        try await XCTUnwrap(model.start()).value
+        XCTAssertEqual(atRefresh, framing, "The copy is framed before the Library shows it")
+        XCTAssertEqual(model.message, "Copy added to Library. Your original is unchanged.")
+
+        framings.setFraming(.standard, for: source.url)
+        XCTAssertEqual(framings.framing(for: result.url), framing)
+        framings.setFraming(WallpaperFraming(zoom: 3), for: result.url)
+        XCTAssertEqual(framings.framing(for: source.url), .standard)
+    }
+
+    func testCopyOfAnUnframedVideoHasNoFraming() async throws {
+        let suite = "VideoOptimizationNoFraming.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let framings = WallpaperFramingStore(defaults: defaults)
+        let model = VideoOptimizationModel(source: source, optimizer: exporter, library: library, framings: framings)
+        await model.load().value
+        try await XCTUnwrap(model.start()).value
+        XCTAssertNotNil(model.result)
+        XCTAssertTrue(framings.framings.isEmpty)
+    }
+
     func testUnsupportedPresetAndInspectionFailureStayVisible() async {
         exporter.unavailable = [.hevc: "No hardware HEVC"]
         let model = VideoOptimizationModel(source: source, optimizer: exporter, library: library)

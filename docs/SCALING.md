@@ -20,7 +20,7 @@ Choose it from a wallpaper's context menu: **Scaling**.
 - A video that already has the display's shape (within half a percent) is
   simply filled, since there is nothing to fill around it.
 - Wallpaper effects and the Desktop Clock apply to the finished picture, in
-  both choices. The still image synced to the system wallpaper is unchanged.
+  both choices. The still image synced to the system wallpaper always fills.
 
 ## Framing: zoom and position (#419)
 
@@ -48,12 +48,26 @@ picks another.
 - Fit with Blurred Backdrop shows the whole picture and ignores the framing.
   The menu item is off while that choice is in use. The AVPlayer renderer
   always fills, so there the item is always available.
-- The still image synced to the system wallpaper does not use the framing yet.
+- With [System Wallpaper Sync](../README.md#system-wallpaper-still-frame-sync)
+  on, the still image macOS shows on the lock screen and in Mission Control is
+  cropped to the same part of the picture, for each display's own shape. Saving
+  a framing refreshes it only on the displays that show the wallpaper.
+- An optimized copy starts with its original's framing. After that, each
+  video's framing is edited on its own.
 
 For maintainers: a saved anchor can lie closer to an edge than a given display
 can centre on. The sheet shows and drags from the point that is really in the
 centre (`WallpaperFramingModel`), and replaces the anchor of an axis only when
 the user moves that axis.
+
+A framed still (`SystemWallpaperStill`) is one file per video, loop range,
+framing and display size in pixels, so displays of the same size share one. It
+has the display's own resolution where the video has enough pixels. Without a
+framing, and in Fit with Blurred Backdrop on the Metal renderer, all displays
+share one still of the whole picture, under the same file name as before, and
+macOS scales it to fill. When saves follow each other quickly, a display takes
+only the still it asked for last. The eight newest stills are kept, and any
+still a display uses is kept as well.
 
 ## How it is drawn
 

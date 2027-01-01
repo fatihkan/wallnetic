@@ -71,6 +71,7 @@
 		427F812CFADEA6329FE19C64 /* WallpaperVisibilityPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = E69102DC66734F07499E9D1E /* WallpaperVisibilityPolicy.swift */; };
 		44B8815CB886FEF2DAFF3586 /* pack-LICENSE-MIT.txt in Resources */ = {isa = PBXBuildFile; fileRef = 827D82693E294BC4A990BA10 /* pack-LICENSE-MIT.txt */; };
 		45B643766BF225DD4CDDE5B1 /* IslandGeometryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 999096B806E3EB2C5FFD54B5 /* IslandGeometryTests.swift */; };
+		CF9244BD35BFC76097EBAC57 /* SystemWallpaperStillTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AE250EF2088649887A612DB /* SystemWallpaperStillTests.swift */; };
 		484B9F66D9BCBFF3C86EC727 /* SystemWallpaperSyncTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58476278C192D425D261FE53 /* SystemWallpaperSyncTests.swift */; };
 		49242F9835C1E79585590B20 /* lagoon.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = 48F6E9F11C96DAD9D9BB73B9 /* lagoon.mp4 */; };
 		4978C5800922F64EE949955A /* NSScreen+DisplayID.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7899051E1F990CC55CC1CB83 /* NSScreen+DisplayID.swift */; };
@@ -87,6 +88,7 @@
 		559304CF4E8C6C1F05A97B59 /* CollectionDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A5D74A5C252020316F511D6 /* CollectionDetailView.swift */; };
 		56536B0F8F2E2B9076BA08EE /* WallneticWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 594B87C7E7B68A1E23F136C4 /* WallneticWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		573184242E3F9E36D374CB01 /* wallpaper-packs-v1.json in Resources */ = {isa = PBXBuildFile; fileRef = BA4D707D1E584E47AEA2AD13 /* wallpaper-packs-v1.json */; };
+		170EEF2C1BE1FFEACD220B17 /* SystemWallpaperStill.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5AE3FF474CC354C77E34796 /* SystemWallpaperStill.swift */; };
 		5757FFA4649F150BA2C4BAFC /* SystemWallpaperSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EAB85A6C2E41710E89A2319 /* SystemWallpaperSync.swift */; };
 		581F11451239E5AECD62A670 /* SendableImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A037859447294D5D4B71B744 /* SendableImage.swift */; };
 		5C63689E242FF2EF1E795AFC /* PlaybackRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE70E9F4A9DC64B7A10850BF /* PlaybackRules.swift */; };
@@ -418,6 +420,7 @@
 		57C5D6AF9B7CC270A5CB93E0 /* WallpaperMetadataCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WallpaperMetadataCache.swift; sourceTree = "<group>"; };
 		57D3F1D07DD43BF6E6E424FC /* VideoOptimizationSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoOptimizationSheet.swift; sourceTree = "<group>"; };
 		57E1AC0A6B451E500552CA50 /* PlaybackRendererTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackRendererTests.swift; sourceTree = "<group>"; };
+		8AE250EF2088649887A612DB /* SystemWallpaperStillTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemWallpaperStillTests.swift; sourceTree = "<group>"; };
 		58476278C192D425D261FE53 /* SystemWallpaperSyncTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemWallpaperSyncTests.swift; sourceTree = "<group>"; };
 		585BFEEC0C8B2AF4168BD91A /* Wallnetic-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Wallnetic-Bridging-Header.h"; sourceTree = "<group>"; };
 		58B079692BC2563307EE355C /* DesktopClockScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopClockScheduler.swift; sourceTree = "<group>"; };
@@ -493,6 +496,7 @@
 		8B98ABE56A3B186B1C7AFA43 /* AIStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIStyle.swift; sourceTree = "<group>"; };
 		8BDE9B9E7D4139C79112E4EE /* LICENSE */ = {isa = PBXFileReference; path = LICENSE; sourceTree = "<group>"; };
 		8CDCA022FF168B36EEA92C5D /* WallneticTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WallneticTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		F5AE3FF474CC354C77E34796 /* SystemWallpaperStill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemWallpaperStill.swift; sourceTree = "<group>"; };
 		8EAB85A6C2E41710E89A2319 /* SystemWallpaperSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemWallpaperSync.swift; sourceTree = "<group>"; };
 		8F02815851C30DCFA0A4ACA3 /* DynamicIslandController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DynamicIslandController.swift; sourceTree = "<group>"; };
 		9065D39D45D04ED947D1507D /* Wallnetic.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Wallnetic.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -743,6 +747,7 @@
 				FE3320FF526E744247F3B5BE /* SpaceWallpaperManager.swift */,
 				102BCD8F05208BC14E211E51 /* StoreKitManager.swift */,
 				5CEBCAF9E5F767C08A15158C /* SupabaseClient.swift */,
+				F5AE3FF474CC354C77E34796 /* SystemWallpaperStill.swift */,
 				8EAB85A6C2E41710E89A2319 /* SystemWallpaperSync.swift */,
 				60D80208B9C31066D6C112FB /* ThemeManager.swift */,
 				11FC204622DAABAAA4F064B4 /* ThumbnailCache.swift */,
@@ -1025,6 +1030,7 @@
 				72D0BD40EC15021C36E115F3 /* RatingPromptManagerTests.swift */,
 				4C428B5A76D12B2D39EB866E /* SlideshowGeneratorTests.swift */,
 				794B611E2EEAC3047E34EB0F /* SpaceWallpaperRecoveryTests.swift */,
+				8AE250EF2088649887A612DB /* SystemWallpaperStillTests.swift */,
 				58476278C192D425D261FE53 /* SystemWallpaperSyncTests.swift */,
 				A320F23953262165E6AA9E34 /* ThermalPlaybackPolicyTests.swift */,
 				C34403A2D6F9B810462398D4 /* TrimmedPlaybackTests.swift */,
@@ -1295,6 +1301,7 @@
 				1BA56744587A55C81A484104 /* RatingPromptManagerTests.swift in Sources */,
 				D812BECBE0458A174EF2696E /* SlideshowGeneratorTests.swift in Sources */,
 				A280EE8F926278F98865BF6D /* SpaceWallpaperRecoveryTests.swift in Sources */,
+				CF9244BD35BFC76097EBAC57 /* SystemWallpaperStillTests.swift in Sources */,
 				484B9F66D9BCBFF3C86EC727 /* SystemWallpaperSyncTests.swift in Sources */,
 				538A704D63CFF91BB7C6EFAB /* ThermalPlaybackPolicyTests.swift in Sources */,
 				F8AFE1D6594AC3A0EDC605E4 /* TrimmedPlaybackTests.swift in Sources */,
@@ -1458,6 +1465,7 @@
 				04BCEB8AB6239A8DB7D5C257 /* StoreKitManager.swift in Sources */,
 				B0E9EFEE56304B99C2D7A14D /* StrikingEffects.swift in Sources */,
 				84ACCBC72C120B8B6E00A64F /* SupabaseClient.swift in Sources */,
+				170EEF2C1BE1FFEACD220B17 /* SystemWallpaperStill.swift in Sources */,
 				5757FFA4649F150BA2C4BAFC /* SystemWallpaperSync.swift in Sources */,
 				3ACABD266118F70AA54B934B /* ThemeManager.swift in Sources */,
 				7D357B9BFDC058B0BAAAFD66 /* ThermalPlaybackPolicy.swift in Sources */,

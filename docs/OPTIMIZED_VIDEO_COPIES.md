@@ -2,6 +2,8 @@
 
 Choose **Create Optimized Copy…** from a Library/Home wallpaper's context menu. Nothing is converted until **Create copy** is selected. The source file stays untouched, the desktop is not changed by conversion, and the result becomes a separate Library item. The result screen offers original/copy previews, exact byte-size comparison, and explicit apply buttons. An optimized item's context menu can switch back to its source while that source remains in Library. Either item can be deleted independently through normal confirmed library cleanup.
 
+A copy starts with its original's [loop range](LOOP_RANGE.md#system-wallpaper-and-optimized-copies) and [framing](SCALING.md#framing-zoom-and-position-419). The framing carries over as it is, because the copy has the same shape. Both are set once the finished copy is in Library, never for a failed or cancelled conversion, and from then on each item is edited on its own.
+
 ## Presets and tradeoffs
 
 | Preset | Codec | Resolution ceiling | Frame-rate ceiling |
