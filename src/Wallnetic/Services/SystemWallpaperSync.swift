@@ -438,7 +438,7 @@ final class SystemWallpaperSync: ObservableObject {
             key += "|\(trim.start.value)/\(trim.start.timescale)-\(trim.end.value)/\(trim.end.timescale)"
         }
         if framing != .standard {
-            key += "|framing \(framing.zoom)@\(framing.anchorX),\(framing.anchorY)"
+            key += "|framing \(framing.zoom)@\(framing.anchorX),\(framing.anchorY)" // l10n:ignore
             key += " \(Int(displaySize.width))x\(Int(displaySize.height))"
         }
         let digest = SHA256.hash(data: Data(key.utf8))
